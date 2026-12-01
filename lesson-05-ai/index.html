@@ -1,0 +1,1354 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Біт і нейрони</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="../shared/deck/deck.css">
+<style>
+/* Lesson 5 — colours and slide-specific bits; the chassis (stage, route, drawer, stamps) is shared/deck/deck.css. */
+:root{
+  --neuro:#7A5CFA; --neuro-light:#E6DEFF; --data:#12B5A4; --chat:#2F80ED; --hist:#B07A00; --warn:#E5484D; --yes:#0A7A3C; --cond:#E8590C;
+}
+
+/* ---------- neuron backdrop ---------- */
+.neurons::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200' fill='none' stroke='%23D3CCF2' stroke-width='3' stroke-linecap='round'><path d='M30 40L100 80L170 30M30 40L60 150L100 80L150 160L170 30M60 150L150 160'/><g fill='%23D3CCF2'><circle cx='30' cy='40' r='9'/><circle cx='100' cy='80' r='11'/><circle cx='170' cy='30' r='8'/><circle cx='60' cy='150' r='9'/><circle cx='150' cy='160' r='10'/></g></svg>")}
+.neurons > *{position:relative}
+
+/* ---------- back (cover) ---------- */
+.q-card .front h3{font-size:24px;line-height:1.2}
+.q-card .front .big-ico{width:96px;height:96px}
+.q-card .front .big-ico svg{width:52px;height:52px}
+.q-card .back p{font-size:20px}
+.q-card .back p b{color:var(--neuro)}
+.back-bottom{display:flex;align-items:center;gap:22px;background:var(--ink);color:#fff;border-radius:22px;padding:14px 24px;font:800 20px/1.35 var(--f-body)}
+.back-bottom .bit-slot{width:70px;flex:none}
+.back-bottom .btn{margin-left:auto;flex:none}
+.reset-link{position:absolute;right:28px;top:16px;z-index:5}
+
+/* ---------- shared ---------- */
+.goals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{font:800 16px/1.2 var(--f-body);background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:7px 12px;box-shadow:0 3px 0 var(--ink)}
+.goals li.done{background:#8EE6B0}
+.goals li.done::after{content:" ✓"}
+.code-box{background:#1B2040;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;color:#EAF0FF;font:700 16px/1.35 var(--f-mono);white-space:pre-wrap}
+.panel{background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+.cap{font:900 12px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+
+/* ---------- catrule ---------- */
+.cr-scene{padding:16px 18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(#FFF6EC,#FFE9D6)}
+.cr-rule{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.cr-chips{display:flex;flex-wrap:wrap;gap:8px}
+.cr-chip{font:800 15px/1 var(--f-body);border:3px solid var(--ink);border-radius:999px;background:#fff;padding:9px 12px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.cr-chip[aria-pressed="true"]{background:var(--cond);color:#fff}
+.cr-code{font:700 15px/1.3 var(--f-mono);background:#1B2040;color:#EAF0FF;border-radius:10px;padding:8px 10px;min-height:42px}
+.cr-code i{font-style:normal;color:#FFC93C}
+.cr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cr-card{position:relative;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:4px 4px 6px;text-align:center;box-shadow:0 3px 0 var(--ink);transition:background .25s,transform .25s}
+.cr-card svg{display:block;width:100%;height:auto}
+.cr-card b{display:block;font:800 13px/1.15 var(--f-body)}
+.cr-card .verdict{position:absolute;left:50%;top:-10px;transform:translateX(-50%) scale(0);white-space:nowrap;font:800 11px/1 var(--f-body);border:2px solid var(--ink);border-radius:999px;padding:4px 7px;background:#fff;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.cr-card.judged .verdict{transform:translateX(-50%) scale(1)}
+.cr-card.scan{transform:translateY(-4px);box-shadow:0 0 0 4px #FFC93C,0 3px 0 var(--ink)}
+.cr-card.ok{background:#DDF7E7}
+.cr-card.bad{background:#FFD9D9;animation:shake .4s}
+.cr-card.bad .verdict{background:var(--warn);color:#fff}
+.cr-res{padding:9px 12px;font:800 16px/1.35 var(--f-body);text-align:center}
+.cr-res b{color:var(--warn)}
+
+/* ---------- history ---------- */
+.hs-slide{gap:16px !important}
+.hs-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.hs-top .copy{gap:10px}
+.hs-top .copy{flex:none}
+.hs-top h2{white-space:nowrap}
+.hs-top .lead{font-size:19px;max-width:520px}
+.hs-line{position:relative;display:grid;grid-template-columns:repeat(9,1fr);gap:8px;padding-top:6px;margin-top:24px}
+.hs-line::before{content:"";position:absolute;left:30px;right:30px;top:42px;height:8px;border-radius:8px;background:#D9DFEE;border:3px solid var(--ink)}
+.hs-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;cursor:pointer;padding:0;color:var(--ink)}
+.hs-st .dot{width:66px;height:66px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;transition:background .2s,transform .2s}
+.hs-st .dot svg{width:34px;height:34px}
+.hs-st b{font:800 18px/1 var(--f-display)}
+.hs-st small{font:800 12px/1.15 var(--f-body);color:var(--ink-soft);text-align:center;min-height:28px}
+.hs-st.seen .dot{background:#FFE9A8}
+.hs-st.now .dot{background:var(--hist);color:#fff;transform:translateY(-4px) scale(1.06)}
+.hs-st.ua .dot{background:linear-gradient(#5BA8FF 50%,#FFD43B 50%)}
+.hs-st.ua.now .dot{box-shadow:0 0 0 5px #FFC93C,0 4px 0 var(--ink)}
+.hs-bit{position:absolute;top:-34px;width:46px;transition:left .6s cubic-bezier(.3,1.2,.5,1);pointer-events:none}
+.hs-body{display:grid;grid-template-columns:1fr 360px;gap:20px;min-height:250px}
+.hs-card{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:center;padding:20px 24px;background:#FFFBF0}
+.hs-card .pic{width:150px;height:150px;border-radius:24px;border:3px solid var(--ink);background:var(--hc,#FFE9A8);display:grid;place-items:center;box-shadow:0 5px 0 var(--ink)}
+.hs-card .pic svg{width:92px;height:92px}
+.hs-card h3{font-size:28px;margin-bottom:8px}
+.hs-card h3 small{display:block;font:800 15px/1 var(--f-body);color:var(--hist);letter-spacing:.06em;margin-bottom:8px}
+.hs-card p{margin:0;font:700 19px/1.45 var(--f-body)}
+.hs-quiz{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.hs-quiz p{margin:0;font:800 16px/1.35 var(--f-body)}
+.hs-q{display:flex;flex-direction:column;gap:8px}
+.hs-q button{display:flex;align-items:center;gap:10px;text-align:left;font:800 16px/1.2 var(--f-body);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.hs-q button .n{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:800 15px/1 var(--f-display);background:#EEF1FA}
+.hs-q button.picked{background:#FFE9A8}
+.hs-q button.right{background:#8EE6B0}
+.hs-q button.wrong{background:#FFC9C9;animation:shake .4s}
+.hs-quiz.locked{opacity:.5;pointer-events:none}
+
+/* ---------- invent: brain cell → artificial neuron ---------- */
+.iv-scene{padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:10px;background:linear-gradient(#FFF4FA,#F3E8FF)}
+.iv-pic{padding:22px 8px 4px;position:relative}
+.iv-pic .cap{position:absolute;left:12px;top:8px}
+.iv-pic svg{display:block;width:100%;height:auto}
+.iv-pic [data-p]{cursor:pointer}
+.iv-pic [data-p] .hl-on{opacity:0;transition:opacity .25s}
+.iv-pic [data-p].hl .hl-on{opacity:1}
+.iv-parts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.iv-parts button,.iv-story button{font:800 14px/1.1 var(--f-body);background:#fff;border:3px solid var(--ink);border-radius:12px;padding:8px 6px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.iv-parts button.seen,.iv-story button.seen{background:#E6DEFF}
+.iv-parts button.now,.iv-story button.now{background:#FFE680}
+.iv-info{padding:8px 12px;min-height:92px;font:700 15px/1.4 var(--f-body)}
+.iv-info b{display:block;font:800 16px/1.2 var(--f-display);margin-bottom:3px}
+.iv-story{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.iv-story button{display:flex;flex-direction:column;gap:3px;align-items:center}
+.iv-story button b{font:800 17px/1 var(--f-display);color:var(--neuro)}
+.iv-story button small{font:800 12px/1.15 var(--f-body)}
+
+/* ---------- neuron ---------- */
+.nr-scene{padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#F4F0FF,#E9E3FF)}
+.nr-net{position:relative;height:250px}
+.nr-net svg.wires{position:absolute;inset:0;width:100%;height:100%}
+.nr-in{position:absolute;left:0;display:flex;align-items:center;gap:8px}
+.nr-in button{width:58px;height:58px;border-radius:18px;border:3px solid var(--ink);background:#fff;font-size:30px;line-height:1;box-shadow:0 4px 0 var(--ink);cursor:pointer;opacity:.45;transition:opacity .2s,background .2s}
+.nr-in button[aria-pressed="true"]{opacity:1;background:#FFE680}
+.nr-in > span{font:800 13px/1.15 var(--f-body);width:66px}
+.nr-w{display:grid;grid-template-columns:auto 34px;grid-template-rows:auto auto;align-items:center;column-gap:6px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 8px;box-shadow:0 3px 0 var(--ink)}
+.nr-w small{grid-column:1/3;font:900 10px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.nr-w b{font:800 18px/1 var(--f-mono);text-align:right}
+.nr-w input{width:104px;height:24px;accent-color:var(--neuro);touch-action:none}
+.nr-body{position:absolute;left:356px;top:72px;width:104px;height:104px;border-radius:50%;background:var(--neuro);border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.nr-body small{font:800 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.nr-body b{font:800 30px/1 var(--f-mono)}
+.nr-th{position:absolute;left:318px;top:190px;width:180px;display:grid;grid-template-columns:1fr 26px;align-items:center;column-gap:6px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 8px;box-shadow:0 3px 0 var(--ink)}
+.nr-th small{grid-column:1/3;font:900 10px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.nr-th b{font:800 18px/1 var(--f-mono);text-align:right}
+.nr-th input{width:100%;height:24px;accent-color:var(--cond);touch-action:none}
+.nr-out{position:absolute;right:0;top:93px;width:78px;display:flex;flex-direction:column;align-items:center;gap:6px;font:800 14px/1.1 var(--f-body);text-align:center}
+.nr-lamp{width:62px;height:62px;border-radius:50%;border:4px solid var(--ink);background:#FFC9C9;display:grid;place-items:center;font-size:28px;transition:background .2s,box-shadow .2s}
+.nr-lamp.on{background:#2EC46D;box-shadow:0 0 18px #2EC46D}
+.nr-days{padding:8px 10px}
+.nr-days table{width:100%;border-collapse:collapse;font:800 15px/1 var(--f-body);text-align:center}
+.nr-days th{font:900 11px/1.1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);padding:4px}
+.nr-days td{padding:5px 4px;border-top:2px solid #E3E8F3}
+.nr-days tr.now td{background:#FFE680}
+.nr-days td.res{width:56px;font-size:18px}
+.nr-days .ok{color:var(--yes)}
+.nr-days .bad{color:var(--warn)}
+.nr-acts{display:flex;gap:10px;justify-content:center;align-items:center}
+.nr-acts .cnt{font:800 15px/1 var(--f-body);color:var(--ink-soft)}
+
+/* ---------- doodle (full slide) ---------- */
+.dd{position:absolute;inset:0;padding:18px 30px 16px;display:grid;grid-template-columns:530px 196px 1fr;grid-template-rows:auto 1fr;gap:12px 18px;background:linear-gradient(#F4F0FF,#E7E1FB)}
+.dd-head{grid-column:1/4;display:flex;align-items:center;gap:16px}
+.dd-head h2{font-size:30px;white-space:nowrap}
+.dd-head .kick-row{flex:none}
+.dd-modes .btn{white-space:nowrap}
+.dd-modes{margin-left:auto;display:flex;gap:8px}
+.dd-left{display:flex;flex-direction:column;gap:10px;min-height:0}
+.dd-task{display:flex;align-items:center;gap:12px;padding:8px 14px;font:800 20px/1 var(--f-body)}
+.dd-task b{font:800 28px/1 var(--f-display);color:var(--neuro)}
+.dd-task .round{margin-left:auto;font:800 14px/1 var(--f-body);color:var(--ink-soft)}
+.dd-timer{height:12px;border:3px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden}
+.dd-timer i{display:block;height:100%;width:100%;background:var(--data);transition:width .1s linear}
+.dd-timer.low i{background:var(--warn)}
+.dd-pad{position:relative;width:530px;height:530px;border:3px solid var(--ink);border-radius:20px;background:#fff;box-shadow:0 6px 0 var(--ink);overflow:hidden}
+.dd-pad canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.dd-pad .ph{position:absolute;inset:0;display:grid;place-items:center;font:800 22px/1.3 var(--f-body);color:#B6BDD6;text-align:center;pointer-events:none}
+.dd-over{position:absolute;inset:0;background:rgba(255,255,255,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.dd-over[hidden]{display:none}
+.dd-over h3{font-size:26px}
+.dd-over p{margin:0;font:700 17px/1.4 var(--f-body);color:var(--ink-soft)}
+.dd-thumbs{display:grid;grid-template-columns:repeat(3,110px);gap:10px}
+.dd-thumbs div{border:3px solid var(--ink);border-radius:12px;background:#fff;padding:4px;font:800 13px/1.1 var(--f-body);display:flex;flex-direction:column;align-items:center;gap:2px}
+.dd-thumbs div.ok{background:#DDF7E7}
+.dd-thumbs div.bad{background:#FFE3E3}
+.dd-thumbs canvas{width:90px;height:90px}
+.dd-btns{display:flex;gap:10px}
+.dd-mid{display:flex;flex-direction:column;gap:10px}
+.dd-box{padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.dd-box canvas.see{width:172px;height:172px;image-rendering:pixelated;border:2px solid var(--ink);border-radius:6px;background:#fff}
+.dd-box small{font:700 12px/1.3 var(--f-body);color:var(--ink-soft);text-align:center}
+.dd-neurons{display:grid;grid-template-columns:repeat(8,18px);gap:5px;padding:4px}
+.dd-neurons i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);background:var(--neuro);opacity:.12;transition:opacity .2s}
+.dd-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dd-right .say .bubble{max-width:none;flex:1;min-height:56px}
+.dd-guess{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.dd-bar{display:grid;grid-template-columns:118px 1fr 48px;align-items:center;gap:8px;font:800 17px/1 var(--f-body)}
+.dd-bar .tr{height:22px;border:2px solid var(--ink);border-radius:8px;background:#EEF1FA;overflow:hidden}
+.dd-bar .tr i{display:block;height:100%;background:var(--neuro);transition:width .25s}
+.dd-bar:first-of-type .tr i{background:var(--cond)}
+.dd-bar span:last-child{font:800 15px/1 var(--f-mono);text-align:right}
+.dd-seen{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.dd-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dd-seg button{border:3px solid var(--ink);border-radius:12px;background:#fff;padding:7px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:800 14px/1.1 var(--f-body);box-shadow:0 3px 0 var(--ink)}
+.dd-seg button small{font:700 11px/1.1 var(--f-body);color:var(--ink-soft)}
+.dd-seg button[aria-pressed="true"]{background:var(--neuro);color:#fff}
+.dd-seg button[aria-pressed="true"] small{color:#E6DEFF}
+.dd-gal{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.dd-gal .row4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dd-gal canvas{width:100%;aspect-ratio:1;border:2px solid var(--ink);border-radius:8px;background:#fff}
+.dd-know{display:flex;flex-wrap:wrap;gap:4px}
+.dd-know span{font:800 12px/1 var(--f-body);background:#fff;border:2px solid var(--ink);border-radius:999px;padding:4px 7px}
+
+/* ---------- chat ---------- */
+.ch-scene{padding:16px 18px;display:flex;flex-direction:column;justify-content:center;gap:14px;background:linear-gradient(#EAF3FF,#DCEAFE)}
+.ch-sent{min-height:118px;padding:12px 14px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
+.ch-sent span{font:800 22px/1 var(--f-body);background:#E8F1FF;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.ch-sent span.cur{background:#FFE680}
+.ch-sent em{font:700 18px/1.4 var(--f-body);color:#9AA3C0;font-style:normal;align-self:center}
+.ch-next{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ch-opt{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:10px;font:800 19px/1 var(--f-body);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 10px;box-shadow:0 3px 0 var(--ink);cursor:pointer;text-align:left}
+.ch-opt .tr{height:20px;border:2px solid var(--ink);border-radius:8px;background:#EEF1FA;overflow:hidden}
+.ch-opt .tr i{display:block;height:100%;background:var(--chat)}
+.ch-opt span:last-child{font:800 15px/1 var(--f-mono);text-align:right}
+.ch-opt.pick{background:#FFE680}
+.ch-acts{display:flex;gap:10px;justify-content:center}
+.ch-count{font:800 15px/1 var(--f-body);color:var(--ink-soft);text-align:center}
+
+/* ---------- mistake ---------- */
+.ms-scene{padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#FFF1F1,#FFE3E3)}
+.ms-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.ms-item{position:relative;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:3px 3px 5px;text-align:center;box-shadow:0 3px 0 var(--ink)}
+.ms-item svg{display:block;width:100%;height:auto}
+.ms-item b{display:block;font:800 11px/1.1 var(--f-body)}
+.ms-item em{display:block;font:800 12px/1 var(--f-body);font-style:normal;margin-top:3px;border-radius:999px;padding:3px 0;background:#EEF1FA}
+.ms-item em.yes{background:#FFE0C2}
+.ms-test .ms-item{cursor:pointer}
+.ms-test .ms-item.found{background:#FFD9D9;box-shadow:0 0 0 4px var(--warn),0 3px 0 var(--ink)}
+.ms-test .ms-item.fine{animation:shake .4s}
+.ms-test .ms-item.found::after{content:"✗";position:absolute;right:-8px;top:-10px;width:26px;height:26px;border-radius:50%;background:var(--warn);color:#fff;border:2px solid var(--ink);font:800 15px/22px var(--f-body)}
+.ms-why{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.ms-why[hidden]{display:none}
+.ms-why p{margin:0;font:800 16px/1.3 var(--f-body)}
+.ms-why .opts{display:flex;flex-direction:column;gap:6px}
+.ms-why .opts button{font:800 15px/1.2 var(--f-body);text-align:left;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:8px 10px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.ms-why .opts button.right{background:#8EE6B0}
+.ms-why .opts button.wrong{background:#FFC9C9;animation:shake .4s}
+.ms-rules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ms-rules[hidden]{display:none}
+.ms-rules div{background:#FFF6D6;border:3px solid var(--ink);border-radius:14px;padding:8px 10px;font:700 14px/1.3 var(--f-body);box-shadow:0 3px 0 var(--ink);animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
+.ms-rules div b{display:block;font:800 15px/1.2 var(--f-display);margin-bottom:4px}
+.ms-rules div:nth-child(2){animation-delay:.12s}
+.ms-rules div:nth-child(3){animation-delay:.24s}
+
+/* ---------- where ---------- */
+.wh-scene{display:grid;place-items:center;background:linear-gradient(#EAF9F6,#DDF2EE)}
+.wh-pad{width:520px;height:390px;border:6px solid var(--ink);border-radius:34px;background:#1B2040;padding:14px;box-shadow:0 8px 0 var(--ink)}
+.wh-screen{width:100%;height:100%;border-radius:20px;background:linear-gradient(160deg,#7CC4FF,#B39CFF);display:grid;grid-template-columns:repeat(3,1fr);align-content:center;gap:18px 10px;padding:18px}
+.wh-app{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font:800 14px/1.1 var(--f-body);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.wh-app .ic{width:74px;height:74px;border-radius:20px;border:3px solid var(--ink);background:#fff;display:grid;place-items:center;color:var(--ink);box-shadow:0 4px 0 var(--ink);transition:transform .15s}
+.wh-app .ic svg{width:40px;height:40px}
+.wh-app.seen .ic{background:#FFE680}
+.wh-app.seen .ic::after{content:"ШІ";position:absolute;transform:translate(30px,-30px);font:800 11px/1 var(--f-display);background:var(--neuro);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:4px 6px;text-shadow:none}
+.wh-app:active .ic{transform:scale(.94)}
+
+/* ---------- recap ---------- */
+.rules3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rule{background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.rule .num{width:38px;height:38px;border-radius:50%;background:var(--rc);border:3px solid var(--ink);color:#fff;display:grid;place-items:center;font:800 18px/1 var(--f-display)}
+.rule b{font:800 20px/1.25 var(--f-display);letter-spacing:-.01em}
+.rule span{font:700 17px/1.4 var(--f-body);color:var(--ink-soft)}
+.sites-h{margin:4px 0 0;font:900 13px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.sites{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.site{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.site:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.site b{font:800 17px/1.2 var(--f-body)}
+.site small{font:700 14px/1.3 var(--f-body);color:var(--ink-soft)}
+.site em{align-self:flex-start;font:800 11px/1 var(--f-body);font-style:normal;letter-spacing:.08em;text-transform:uppercase;background:var(--sun);border:2px solid var(--ink);border-radius:999px;padding:4px 8px;margin-top:2px}
+
+/* ---------- badge ---------- */
+.stamps{grid-template-columns:repeat(5,1fr)}
+.rank{align-self:center;font:800 14px/1 var(--f-display);letter-spacing:-.01em;background:var(--neuro);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 16px;box-shadow:0 3px 0 var(--ink)}
+.rank.off{background:#E3E8F3;color:var(--ink-soft)}
+.credit{font:700 12px/1.3 var(--f-body);color:var(--ink-soft)}
+.credit a{color:inherit}
+</style>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <a class="home-link" href="../" aria-label="Усі уроки">←<span>Усі уроки</span></a>
+    <button class="brand" id="brandBtn" aria-label="На початок"><span class="brand-bit" data-bit></span><span>Біт і нейрони</span></button>
+    <nav class="route" id="route" aria-label="Маршрут уроку"><div class="route-fill" id="routeFill"></div></nav>
+  </header>
+
+  <main class="viewport" id="viewport">
+    <div class="deck" id="deck">
+
+      <!-- 0 · BACK -->
+      <section class="slide stack" data-key="back" data-title="Повтор" data-ico="back" style="--c:var(--bit)">
+        <button class="btn small ghost reset-link" id="resetTop" hidden data-noswipe>↺ Скинути прогрес</button>
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="back"></span>Урок 5 · Біт і нейрони</span>
+          <h2>Біт повернувся!</h2>
+        </div>
+        <div class="cards3" data-noswipe>
+          <button class="fcard q-card" style="--fc:#FFE9A8"><div class="tile-in">
+            <div class="face front"><span class="big-ico" data-ri="question"></span><h3>Що таке умова?</h3><small>торкнись</small></div>
+            <div class="face back"><p>Питання з відповіддю <b>«так»</b> або <b>«ні»</b>. Наприклад: «тут транзистор?»</p></div>
+          </div></button>
+          <button class="fcard q-card" style="--fc:#BFE3FF"><div class="tile-in">
+            <div class="face front"><span class="big-ico" data-ri="list"></span><h3>Коли виконується «інакше»?</h3><small>торкнись</small></div>
+            <div class="face back"><p>Коли відповідь на умову — <b>«ні»</b>.</p></div>
+          </div></button>
+          <button class="fcard q-card" style="--fc:#C8F2D9"><div class="tile-in">
+            <div class="face front"><span class="big-ico" data-ri="bin"></span><h3>Скільки бітів в одній відповіді «так/ні»?</h3><small>торкнись</small></div>
+            <div class="face back"><p><b>Один біт!</b> Тому нашого героя й звуть Біт.</p></div>
+          </div></button>
+        </div>
+        <div class="back-bottom"><span class="bit-slot" data-bit></span><span>Умови ми писали самі. Сьогодні Біт потрапить у новий район міста-комп’ютера, де живуть <b>нейрони</b>, і дізнається, як комп’ютер вчиться сам.</span><button class="btn big" data-next data-noswipe>Почнемо →</button></div>
+      </section>
+
+      <!-- 1 · CAT RULE -->
+      <section class="slide neurons" data-key="catrule" data-title="Якщо для кота" data-ico="cat" style="--c:var(--cond)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="cat"></span>Завдання для Біта</span>
+          <h2>Напиши «якщо» для кота</h2>
+          <p class="lead">Біт має знайти на фото <b>усіх котів</b>, і лише їх. Обери ознаки, з яких він складе правило, і натисни «Перевірити».</p>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="crBubble">Що є в кожного кота? Обирай!</div></div>
+          <div class="memo"><small>Запам’ятай</small><b>Світ надто складний, щоб описати його правилами «якщо». Тому ШІ не пишуть правила, а <u>показують приклади</u>.</b></div>
+        </div>
+        <div class="scene cr-scene" data-noswipe>
+          <div class="panel cr-rule">
+            <span class="cap">Ознаки кота</span>
+            <div class="cr-chips" id="crChips"></div>
+            <div class="cr-code" id="crCode"></div>
+          </div>
+          <div class="cr-grid" id="crGrid"></div>
+          <div class="panel cr-res" id="crRes">Обери хоча б одну ознаку.</div>
+          <div style="display:flex;justify-content:center"><button class="btn" id="crCheck">▶ Перевірити</button></div>
+        </div>
+        <template class="theory"><h2>Чому правила не працюють?</h2>
+<p>Людина впізнає кота миттєво, але не може пояснити <b>як</b>. Спробуй описати кота словами: вуха, вуса, хвіст… А лисиця? А кіт без хвоста? А іграшка?</p>
+<p>Перші вчені ШІ (1956) думали, що досить написати багато правил. Для шахів це спрацювало, а для котів, облич і голосу — ні.</p>
+<div class="fun"><b>Кіт від Google</b>У 2012 році нейромережа Google переглянула 10 мільйонів кадрів з відео YouTube. Їй ніхто не казав, що таке кіт, але один її нейрон <b>сам</b> навчився реагувати на котів.</div></template>
+      </section>
+
+      <!-- 2 · HISTORY -->
+      <section class="slide stack neurons hs-slide" data-key="history" data-title="Як усе починалось" data-ico="clock" style="--c:var(--hist)">
+        <div class="hs-top">
+          <div class="copy">
+            <span class="kicker"><span class="k-ico" data-ri="clock"></span>Історія ШІ</span>
+            <h2>Як усе починалось</h2>
+          </div>
+          <p class="lead">Торкайся станцій і прочитай кожну. Потім розстав три події по порядку.</p>
+        </div>
+        <div class="hs-line" id="hsLine" data-noswipe><span class="hs-bit" id="hsBit" data-bit></span></div>
+        <div class="hs-body" data-noswipe>
+          <div class="panel hs-card" id="hsCard"></div>
+          <div class="panel hs-quiz locked" id="hsQuiz">
+            <p id="hsQuizText">🔒 Спершу відкрий усі станції.</p>
+            <div class="hs-q" id="hsQ"></div>
+          </div>
+        </div>
+        <template class="theory"><h2>Тест Тюрінга і «зими ШІ»</h2>
+<p><b>Тест Тюрінга</b> (1950): людина листується з двома співрозмовниками і не бачить їх. Один — людина, другий — машина. Якщо не вдається вгадати, хто машина, кажуть, що машина пройшла тест.</p>
+<p><b>Зими ШІ.</b> Двічі (у 1970-х і наприкінці 1980-х) люди розчаровувались: ШІ обіцяв багато, а вмів мало. Гроші на дослідження зникали. Але вчені продовжували працювати, і нейромережі повернулися, коли з’явилося <b>багато даних</b> (інтернет, фото) і <b>швидкі чипи</b>.</p>
+<p><b>Київ.</b> Олексій Івахненко з Інституту кібернетики придумав спосіб навчати мережі з кількох шарів. Деякі вчені вважають ці роботи одними з перших у «глибокому навчанні».</p>
+<div class="fun"><b>Скільки років ШІ?</b>Від питання Тюрінга минуло понад 75 років. Це старше за більшість твоїх бабусь і дідусів!</div></template>
+      </section>
+
+      <!-- 2½ · INVENT -->
+      <section class="slide neurons" data-key="invent" data-title="Як придумали нейрон" data-ico="bulb" style="--c:#C2418C">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="bulb"></span>Винахід</span>
+          <h2>Як придумали штучний нейрон</h2>
+          <p class="lead">Вчені <b>підгледіли в мозку</b>. Торкнись частин справжньої клітини мозку і подивись, що вони роблять у штучному нейроні. Потім прочитай чотири історії.</p>
+          <ul class="goals" id="ivGoals"><li>Знайди 4 частини нейрона</li><li>Прочитай 4 історії винаходу</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="ivBubble">У твоїй голові приблизно 86 мільярдів нейронів!</div></div>
+          <div class="memo"><small>Запам’ятай</small><b>Штучний нейрон — спрощена копія клітини мозку: входи, ваги, сума з порогом і вихід.</b></div>
+        </div>
+        <div class="scene iv-scene" data-noswipe>
+          <div class="panel iv-pic"><span class="cap">Клітина мозку</span><svg id="ivBio" viewBox="0 0 560 150"></svg></div>
+          <div class="panel iv-pic"><span class="cap">Штучний нейрон</span><svg id="ivArt" viewBox="0 0 560 120"></svg></div>
+          <div class="iv-parts" id="ivParts"></div>
+          <div class="panel iv-info" id="ivInfo"><b>Торкнись частини</b>Дендрити, синапси, тіло клітини чи аксон — на малюнку або кнопками.</div>
+          <span class="cap">Історія винаходу</span>
+          <div class="iv-story" id="ivStory"></div>
+        </div>
+        <template class="theory"><h2>Мозок і нейромережа</h2>
+<p>Клітина мозку (<b>нейрон</b>) отримує сигнали від інших клітин через <b>дендрити</b>. Місця з’єднання — <b>синапси</b>: одні передають сигнал сильно, інші слабко. Коли сигналів набирається досить, клітина «спалахує» і передає імпульс далі по <b>аксону</b>.</p>
+<p>Штучний нейрон повторює це числами: входи × ваги → сума → якщо сума більша за поріг, вихід «так».</p>
+<p><b>Київ.</b> Ще до 1986 року Олексій Івахненко в Києві навчав багатошарові мережі своїм способом (з 1965-го).</p>
+<div class="fun"><b>Мозок усе одно розумніший</b>Справжній нейрон набагато складніший за штучний, а мозок витрачає енергії менше, ніж лампочка. Вчені досі вчаться в нього.</div></template>
+      </section>
+
+      <!-- 3 · NEURON -->
+      <section class="slide neurons" data-key="neuron" data-title="Нейрон голосує" data-ico="brain" style="--c:var(--neuro)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="brain"></span>Штучний нейрон</span>
+          <h2>Нейрон голосує</h2>
+          <p class="lead">Чи піде Біт гуляти? Нейрон множить кожну відповідь «так» на її <b>вагу</b>, додає й порівнює з <b>порогом</b>. У таблиці — як Біт вирішував шість днів.</p>
+          <ul class="goals" id="nrGoals"><li>Покрути ваги сам: скільки днів вийде ✓?</li><li>Натисни «Вчити»: нейрон сам підкрутить ваги</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="nrBubble">Перемикай кнопки зліва й крути ваги.</div></div>
+          <div class="memo"><small>Запам’ятай</small><b>Нейрон — це «якщо», яке налаштовує себе саме. Навчання = підкручування ваг на прикладах.</b></div>
+        </div>
+        <div class="scene nr-scene" data-noswipe>
+          <div class="nr-net" id="nrNet">
+            <svg class="wires" id="nrWires" viewBox="0 0 564 250" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="panel nr-days"><table><thead><tr><th>День</th><th>☀️ сонце</th><th>📚 уроки</th><th>📞 друг</th><th>Біт пішов?</th><th>Нейрон</th></tr></thead><tbody id="nrDays"></tbody></table></div>
+          <div class="nr-acts"><button class="btn" id="nrLearn">🧠 Вчити</button><button class="btn ghost" id="nrReset">⟲ Скинути ваги</button><span class="cnt" id="nrCnt"></span></div>
+        </div>
+        <template class="theory"><h2>Перцептрон — перший штучний нейрон</h2>
+<p>У 1958 році Френк Розенблатт описав <b>перцептрон</b>. Потім він побудував машину Mark I: замість очей у неї було <b>400 фотоелементів</b> (сітка 20×20), а ваги підкручували справжні моторчики. Вона вчилася розрізняти прості знаки.</p>
+<p><b>Як він вчиться:</b> якщо нейрон помилився і сказав «ні» там, де треба «так», ваги входів, що були «так», трохи збільшуються, а поріг зменшується. І навпаки. Повторюємо, поки всі приклади не стануть правильними.</p>
+<div class="fun"><b>Мільйони нейронів</b>Наш нейрон один і має 3 входи. Нейромережа, що вгадуватиме твої малюнки, має 64 нейрони в шарі й понад 50 000 ваг. А великі чат-боти — мільярди ваг!</div></template>
+      </section>
+
+      <!-- 4 · DOODLE -->
+      <section class="slide full" data-key="doodle" data-title="Намалюй" data-ico="pencil" style="--c:var(--neuro)">
+        <div class="dd" data-noswipe>
+          <div class="dd-head">
+            <span class="kicker"><span class="k-ico" data-ri="pencil"></span>Справжня нейронка</span>
+            <h2>Намалюй — Біт вгадає</h2>
+            <div class="dd-modes"><button class="btn small" id="ddGame" aria-pressed="true">🎮 Гра: 6 завдань</button><button class="btn small ghost" id="ddFree" aria-pressed="false">✏️ Вільний малюнок</button></div>
+          </div>
+          <div class="dd-left">
+            <div class="panel dd-task" id="ddTask"><span>Намалюй:</span><b id="ddWord">…</b><span class="round" id="ddRound"></span></div>
+            <div class="dd-timer" id="ddTimer"><i id="ddTimerBar"></i></div>
+            <div class="dd-pad">
+              <canvas id="ddCanvas" width="956" height="956" aria-label="Полотно для малювання"></canvas>
+              <div class="ph" id="ddPh">Малюй тут пальцем</div>
+              <div class="dd-over" id="ddOver" hidden></div>
+            </div>
+            <div class="dd-btns"><button class="btn small ghost" id="ddClear">🧽 Стерти</button><button class="btn small ghost" id="ddSkip">⏭ Пропустити</button></div>
+          </div>
+          <div class="dd-mid">
+            <div class="panel dd-box"><span class="cap">Як бачить Біт</span><canvas class="see" id="ddSee" width="28" height="28"></canvas><small>Твій малюнок, зменшений до 28×28 = 784 пікселі</small></div>
+            <div class="panel dd-box"><span class="cap">Нейрони</span><div class="dd-neurons" id="ddNeurons"></div><small>64 нейрони: яскравіші сильніше «голосують»</small></div>
+          </div>
+          <div class="dd-right">
+            <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="ddBubble">Малюй, а я вгадуватиму!</div></div>
+            <div class="panel dd-guess" id="ddGuess"></div>
+            <div class="panel dd-seen"><span class="cap">Скільки малюнків бачив Біт</span><div class="dd-seg" id="ddSeg"></div></div>
+            <div class="panel dd-gal" id="ddGal"></div>
+          </div>
+        </div>
+        <template class="theory"><h2>Як працює наша нейронка?</h2>
+<p><b>Звідки знання.</b> У 2016 році Google випустив гру <b>Quick, Draw!</b>: людина малює за 20 секунд, а нейромережа вгадує. Мільйони людей з усього світу намалювали понад 50 мільйонів малюнків, і Google відкрив їх для всіх. Наш Біт вчився на 100 000 з них: по 5 000 малюнків кожної з 20 речей.</p>
+<p><b>Як вона думає.</b> Малюнок стає сіткою 28×28 = 784 пікселі. Шари нейронів шукають у ній риски, кути й кола, потім 64 нейрони «голосують», і в кінці 20 нейронів відповідають: наскільки це схоже на кота, рибу, будинок…</p>
+<p><b>Важливо:</b> Біт вчився заздалегідь, на комп’ютері вчителя. На iPad він лише вгадує, і твій малюнок <b>нікуди не відправляється</b>.</p>
+<p><b>Дані роблять розумнішим.</b> Новачок бачив по одному малюнку кожної речі й вгадує приблизно 3 з 10. Учень бачив по 50, майстер — по 5 000 і вгадує понад 9 з 10.</p>
+<div class="fun"><b>Хто намалював?</b>Малюнки для навчання й галереї — з відкритого набору <b>Quick, Draw!</b> (Google, ліцензія CC BY 4.0).</div></template>
+      </section>
+
+      <!-- 5 · CHAT -->
+      <section class="slide neurons" data-key="chat" data-title="Біт-балакун" data-ico="chat" style="--c:var(--chat)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="chat"></span>Як говорить чат-бот</span>
+          <h2>Біт-балакун</h2>
+          <p class="lead">Біт прочитав маленьку книжку й порахував, <b>яке слово найчастіше йде після якого</b>. Склади з ним два речення: обирай слово або дай Бітові обрати самому.</p>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="chBubble">З якого слова почнемо?</div></div>
+          <div class="memo"><small>Запам’ятай</small><b>Чат-бот щоразу вгадує <u>наступне слово</u>. Він не «знає», що каже: він рахує, що найчастіше трапляється в текстах.</b></div>
+        </div>
+        <div class="scene ch-scene" data-noswipe>
+          <div class="panel ch-sent" id="chSent"></div>
+          <div class="panel ch-next"><span class="cap" id="chCap">Перше слово</span><div id="chOpts" style="display:flex;flex-direction:column;gap:8px"></div></div>
+          <div class="ch-acts"><button class="btn" id="chAuto">🎲 Біт, обери сам</button><button class="btn ghost" id="chNew">↺ Нове речення</button></div>
+          <div class="ch-count" id="chCount">Речень готово: 0 з 2</div>
+        </div>
+        <template class="theory"><h2>Від ELIZA до ChatGPT</h2>
+<p><b>1966: ELIZA</b> — перший чат-бот. Вона не розуміла слів, а лише перекручувала твою фразу в питання: «Мені сумно» → «Чому тобі сумно?». І люди все одно годинами з нею говорили!</p>
+<p><b>2022: ChatGPT.</b> Сучасний чат-бот — це величезна нейромережа (<b>модель</b>), яка вчилася на гігантській кількості текстів (<b>навчальних даних</b>). Вона дивиться не на одне останнє слово, як наш Біт, а на весь текст, і вгадує наступне слово дуже вдало.</p>
+<div class="fun"><b>Чому чат-бот може вигадати?</b>Бо він обирає слова, що <b>звучать правильно</b>, а не перевіряє факти. Тому відповіді ШІ треба перевіряти.</div></template>
+      </section>
+
+      <!-- 6 · MISTAKE -->
+      <section class="slide neurons" data-key="mistake" data-title="ШІ помиляється" data-ico="shield" style="--c:var(--warn)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="shield"></span>Обережно</span>
+          <h2>ШІ теж помиляється</h2>
+          <p class="lead">Біта вчили впізнавати яблука на прикладах зверху. Тепер він перевіряє нові речі. <b>Торкнись усіх, де Біт помилився.</b></p>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="msBubble">Я все правильно вгадав? 😎</div></div>
+          <div class="memo"><small>Запам’ятай</small><b>ШІ вчиться лише з того, що йому показали. Погані приклади — погані відповіді.</b></div>
+        </div>
+        <div class="scene ms-scene" data-noswipe>
+          <span class="cap">Чого Біта навчили</span>
+          <div class="ms-row" id="msTrain"></div>
+          <span class="cap">Перевірка: що каже Біт</span>
+          <div class="ms-row ms-test" id="msTest"></div>
+          <div class="panel ms-why" id="msWhy" hidden><p>Чому Біт помилився?</p><div class="opts" id="msOpts"></div></div>
+          <div class="ms-rules" id="msRules" hidden>
+            <div><b>1. Перевіряй</b>ШІ може помилятися дуже впевнено. Важливе перевір у дорослих чи в книжці.</div>
+            <div><b>2. Не розповідай особисте</b>Адресу, паролі, фото та свої секрети ШІ не кажи.</div>
+            <div><b>3. ШІ — не людина</b>Це програма, що вгадує слова. Не друг і не вчитель, хоч і звучить як людина.</div>
+          </div>
+        </div>
+        <template class="theory"><h2>Упередження в даних</h2>
+<p>Якщо ШІ бачив лише червоні яблука, він вирішить, що «червоне й кругле» — це яблуко. Так буває і з великими системами: якщо в прикладах чогось мало, ШІ на цьому помиляється.</p>
+<p>Тому люди, які навчають ШІ, дуже стараються зібрати <b>різноманітні</b> приклади, а потім перевіряють ШІ на нових, яких він не бачив.</p>
+<div class="fun"><b>Перевір свого Біта</b>На слайді «Намалюй» спробуй намалювати сонце без променів або кота лише з вухами. Чи вгадає Біт?</div></template>
+      </section>
+
+      <!-- 7 · WHERE (optional) -->
+      <section class="slide neurons" data-key="where" data-title="Де ховається ШІ" data-ico="ipad" style="--c:var(--data)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="ipad"></span>Необов’язково</span>
+          <h2>Де ховається ШІ</h2>
+          <p class="lead">ШІ вже живе у твоєму iPad. <b>Торкнись кожної програми</b> й дізнайся, що там робить нейромережа.</p>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="whBubble">Торкнись будь-якої іконки!</div></div>
+        </div>
+        <div class="scene wh-scene" data-noswipe>
+          <div class="wh-pad"><div class="wh-screen" id="whScreen"></div></div>
+        </div>
+        <template class="theory"><h2>Нейрони в чипі</h2>
+<p>У чипі iPad є окрема частина для нейромереж — <b>Neural Engine</b> («нейронний рушій»). Вона дуже швидко множить і додає ваги, тож багато ШІ-програм працюють прямо на пристрої, без інтернету.</p>
+<div class="fun"><b>Рекомендації</b>ШІ підказує відео, схожі на ті, що ти вже дивився. Тому іноді варто самому пошукати щось зовсім нове!</div></template>
+      </section>
+
+      <!-- 8 · RECAP -->
+      <section class="slide stack" data-key="recap" data-title="Запам’ятай" data-ico="star" style="--c:var(--sun-deep)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="star"></span>Запам’ятай</span>
+          <h2>Три правила про ШІ</h2>
+        </div>
+        <div class="rules3">
+          <div class="rule" style="--rc:var(--cond)"><span class="num">1</span><b>Вчиться на прикладах</b><span>ШІ не пишуть правилами «якщо». Йому показують тисячі прикладів, і він сам знаходить, чим вони схожі.</span></div>
+          <div class="rule" style="--rc:var(--neuro)"><span class="num">2</span><b>Нейрон і ваги</b><span>Нейрон множить входи на ваги й порівнює з порогом. Навчання — це підкручування ваг.</span></div>
+          <div class="rule" style="--rc:var(--warn)"><span class="num">3</span><b>Вгадує, а не знає</b><span>ШІ може помилятися. Перевіряй його відповіді й не розповідай йому особисте.</span></div>
+        </div>
+        <div class="sites-h">Цікаві сайти: дослідити вдома з дорослими</div>
+        <div class="sites" data-noswipe>
+          <a class="site" href="https://quickdraw.withgoogle.com/" target="_blank" rel="noopener"><b>Quick, Draw!</b><small>Гра, з малюнків якої вчився наш Біт</small><em>малюнки бачить Google</em></a>
+          <a class="site" href="https://teachablemachine.withgoogle.com/" target="_blank" rel="noopener"><b>Teachable Machine</b><small>Навчи свою нейронку камерою</small><em>лише з дорослими</em></a>
+          <a class="site" href="https://www.autodraw.com/" target="_blank" rel="noopener"><b>AutoDraw</b><small>ШІ вгадує малюнок і пропонує гарну картинку</small><em>англійською</em></a>
+        </div>
+      </section>
+
+      <!-- 9 · BADGE -->
+      <section class="slide stack" data-key="badge" data-title="Посвідчення" data-ico="passport" style="--c:var(--bit)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="passport"></span>Фініш</span>
+          <h2>Твоє посвідчення</h2>
+        </div>
+        <div class="book2" data-noswipe>
+          <div class="pp-left">
+            <h3>Посвідчення програміста</h3>
+            <div class="pp-photo" data-bit></div>
+            <div class="rank off" id="rank">Знавець ШІ</div>
+            <div class="pp-field"><label for="ppName">Ім’я програміста</label><input id="ppName" type="text" maxlength="24" placeholder="Напиши своє ім’я"></div>
+            <div class="pp-field"><small>Дата</small><b id="ppDate"></b></div>
+          </div>
+          <div class="pp-right">
+            <div class="pp-right-head"><b>Бейджі уроку</b><span id="ppCount"></span></div>
+            <div class="stamps" id="stamps"></div>
+            <div class="pp-actions"><span class="hint" id="ppHint"></span><button class="btn small ghost" id="resetBtn">Почати знову</button></div>
+            <div class="credit">Малюнки для нейронки: відкритий набір <a href="https://github.com/googlecreativelab/quickdraw-dataset" target="_blank" rel="noopener">Quick, Draw!</a> (Google, CC BY 4.0).</div>
+          </div>
+        </div>
+        <template class="theory"><h2>Словничок</h2>
+<dl>
+<dt>Штучний інтелект (ШІ)</dt><dd>Програми, які вміють те, що раніше вміла лише людина: впізнавати малюнки, голос, писати тексти.</dd>
+<dt>Приклади, дані</dt><dd>Те, на чому вчиться ШІ: тисячі малюнків, текстів, фото з правильними відповідями.</dd>
+<dt>Навчання</dt><dd>Підкручування ваг, поки ШІ не почне правильно відповідати на приклади.</dd>
+<dt>Нейрон</dt><dd>Маленька частинка ШІ: множить входи на ваги, додає й порівнює з порогом.</dd>
+<dt>Вага</dt><dd>Число, яке показує, наскільки важливий вхід для нейрона.</dd>
+<dt>Нейромережа</dt><dd>Багато нейронів, з’єднаних шарами.</dd>
+<dt>Модель</dt><dd>Готова навчена нейромережа: усі її ваги разом.</dd>
+<dt>Чат-бот</dt><dd>Програма, що відповідає текстом, щоразу вгадуючи наступне слово.</dd>
+</dl></template>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="bottombar">
+    <button class="nav-btn" id="prevBtn">← Назад</button>
+    <div class="where"><span id="whereNum">1 / 11</span><b id="whereTitle">Повтор</b></div>
+    <div class="tools">
+      <button class="tool" id="homeBtn" aria-label="На початок"><span data-ri="home"></span><span class="tl">Початок</span></button>
+      <button class="tool" id="soundBtn" aria-label="Звук"></button>
+      <button class="tool" id="passBtn" aria-label="Посвідчення"><span data-ri="passport"></span><span class="tl">Посвідчення</span><span class="count" id="passCount">0/9</span></button>
+      <button class="tool" id="fsBtn" aria-label="Повний екран"><span data-ri="full"></span></button>
+    </div>
+    <button class="nav-btn next" id="nextBtn">Далі →</button>
+  </footer>
+
+  <div class="th-backdrop" id="thBack"></div>
+  <aside class="th-drawer" id="thDrawer" role="dialog" aria-modal="true" aria-label="Детальніше" aria-hidden="true">
+    <div class="th-head"><span class="th-label"><span data-ri="book"></span>Для допитливих</span><button class="th-close" id="thClose" aria-label="Закрити">✕</button></div>
+    <div class="th-body" id="thBody"></div>
+  </aside>
+  <div class="stampfx" id="stampFx" aria-live="polite"></div>
+</div>
+
+<script src="../shared/deck/deck.js"></script>
+<script src="../shared/doodle/doodle-net.js"></script>
+<script src="../shared/doodle/model.js"></script>
+<script src="../shared/doodle/gallery.js"></script>
+<script>
+(function(){
+"use strict";
+const { $, $$ } = Deck;
+
+Object.assign(Deck.RI, {
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+  cat: '<path d="M5 20V9.5L4 4l5 3h6l5-3-1 5.5V20z"/><path d="M9.5 13h.01M14.5 13h.01M10.5 16.5h3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  brain: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="13" cy="12" r="3"/><circle cx="20" cy="12" r="1.8"/><path d="M7 7l3.4 3.2M7 12h3M7 17l3.4-3.2M16 12h2.2"/>',
+  pencil: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
+  chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10h8M8 13h5"/>',
+  ipad: '<rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>',
+  chess: '<path d="M12 3v4M10 5h4"/><path d="M7 21h10M9 21l1-8h4l1 8"/><path d="M8 13h8l-1.5-3.5h-5z"/>',
+  go: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><circle cx="9" cy="9" r="2.4" fill="currentColor"/><circle cx="15" cy="15" r="2.4" fill="#fff"/>',
+  face: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.5 1 3.5 1 5 0"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/>',
+  translate: '<path d="M3 5h9M7.5 3v2M5 5c.5 3 2.5 5.5 5 7M10 5c-.5 3-2.5 5.5-5.5 7"/><path d="M12 21l4.5-10 4.5 10M13.8 17h5.4"/>',
+  photo: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+  video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>'
+});
+
+const D = Deck.create({
+  prefix: "bit-ai:",
+  passport: "badge",
+  stamps: {
+    back:     { label: "ПОВТОР",     c: "#E2632A", ico: "back" },
+    catrule:  { label: "ПРАВИЛА",    c: "#E8590C", ico: "cat" },
+    history:  { label: "ІСТОРІЯ",    c: "#B07A00", ico: "clock" },
+    invent:   { label: "ВИНАХІД",    c: "#C2418C", ico: "bulb" },
+    neuron:   { label: "НЕЙРОН",     c: "#7A5CFA", ico: "brain" },
+    doodle:   { label: "МАЛЮНКИ",    c: "#5B3FD9", ico: "pencil" },
+    chat:     { label: "БАЛАКУН",    c: "#2F80ED", ico: "chat" },
+    mistake:  { label: "ОБЕРЕЖНО",   c: "#E5484D", ico: "shield" },
+    where:    { label: "ШІ ПОРУЧ",   c: "#12B5A4", ico: "ipad" }
+  }
+});
+const { H, Sound, store, stamp, happy } = D;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pct = p => Math.round(p * 100) + "%";
+
+/* Clears stamps and name; both reset buttons ask for a second tap first. */
+function armReset(btn, label){
+  let armed = false;
+  btn.addEventListener("click", () => {
+    if (!armed){ armed = true; btn.textContent = "Точно? Натисни ще раз"; setTimeout(() => { armed = false; btn.textContent = label; }, 3000); return; }
+    armed = false; btn.textContent = label;
+    D.clearStamps(); store.set("name", ""); const n = $("#ppName"); if (n) n.value = "";
+    try { location.hash = ""; } catch(_){}
+    location.reload();
+  });
+}
+const hasProgress = () => D.stampCount() > 0 || !!store.get("name", "");
+
+/* ================= back: three question cards ================= */
+H.back = { enter(){ $("#resetTop").hidden = !hasProgress(); }, init(el){
+  armReset($("#resetTop"), "↺ Скинути прогрес");
+  const cards = $$(".fcard", el);
+  cards.forEach(c => c.addEventListener("click", () => {
+    c.classList.toggle("flipped"); Sound.pop();
+    c.dataset.seen = "1";
+    if (cards.every(x => x.dataset.seen)){ happy(el); stamp("back"); $("#resetTop").hidden = false; }
+  }));
+}};
+
+/* ================= catrule: an AND-rule of features vs. a gallery that always breaks it ================= */
+/* Simple comic animals: one parametric drawing. Features: ears, whiskers, tail, fur, small. */
+function animalSVG(o){
+  const s = o.big ? 1 : .84, col = o.col, ink = "#16193A", st = 'stroke="' + ink + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  let g = "";
+  // tail
+  if (o.tail === "long") g += '<path d="M90 62 C108 58 112 40 104 30" fill="none" stroke="' + ink + '" stroke-width="9" stroke-linecap="round"/><path d="M90 62 C108 58 112 40 104 30" fill="none" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/>';
+  if (o.tail === "bushy") g += '<path d="M88 64 C112 66 118 44 106 30 C100 44 96 52 86 56z" fill="' + col + '" ' + st + '/><path d="M106 30 C103 36 101 40 99 43 C104 42 108 38 109 34z" fill="#fff" stroke="' + ink + '" stroke-width="2"/>';
+  if (o.tail === "curl") g += '<path d="M90 58 C104 56 108 40 98 36 C90 34 90 46 98 46" fill="none" stroke="' + ink + '" stroke-width="9" stroke-linecap="round"/><path d="M90 58 C104 56 108 40 98 36 C90 34 90 46 98 46" fill="none" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/>';
+  if (o.tail === "stub") g += '<path d="M90 60 l8 -6" stroke="' + ink + '" stroke-width="8" stroke-linecap="round"/>';
+  // legs + body
+  g += [46, 58, 74, 86].map(x => '<rect x="' + (x - 4) + '" y="70" width="9" height="20" rx="4" fill="' + col + '" ' + st + '/>').join("");
+  g += '<ellipse cx="66" cy="64" rx="28" ry="17" fill="' + col + '" ' + st + '/>';
+  if (o.stripes) g += '<path d="M56 49 l3 10 M66 47 l1 12 M76 49 l-2 10 M86 54 l-4 8" stroke="' + ink + '" stroke-width="3.5" stroke-linecap="round"/>';
+  if (o.seam) g += '<path d="M44 64 h44" stroke="' + ink + '" stroke-width="2" stroke-dasharray="3 3"/>';
+  // ears (behind the head)
+  if (o.ears === "pointy") g += '<path d="M24 34 L22 12 L36 26z" fill="' + col + '" ' + st + '/><path d="M44 26 L54 10 L56 32z" fill="' + col + '" ' + st + '/>';
+  if (o.ears === "round") g += '<circle cx="26" cy="28" r="7" fill="' + col + '" ' + st + '/><circle cx="52" cy="26" r="7" fill="' + col + '" ' + st + '/>';
+  // head
+  g += '<circle cx="39" cy="42" r="18" fill="' + col + '" ' + st + '/>';
+  if (o.face) g += '<ellipse cx="34" cy="49" rx="11" ry="8" fill="' + o.face + '"/>';
+  if (o.stripes) g += '<path d="M33 26 l2 6 M40 25 v6 M47 27 l-2 5" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
+  if (o.wrinkles) g += '<path d="M31 30 q8 -4 16 0 M33 34 q6 -3 12 0" fill="none" stroke="#C47C68" stroke-width="2" stroke-linecap="round"/>';
+  if (o.snout) g += '<path d="M24 42 L4 50 L26 56z" fill="' + (o.face || col) + '" ' + st + '/><circle cx="6" cy="50" r="3" fill="' + ink + '"/>';
+  else g += '<path d="M29 48 l3 3 l3 -3z" fill="#FF5E7E" stroke="' + ink + '" stroke-width="1.5"/>';
+  // eyes
+  if (o.toy) g += '<circle cx="34" cy="40" r="4.5" fill="#fff" ' + st + '/><path d="M32 40h4M34 38v4" stroke="' + ink + '" stroke-width="1.5"/><circle cx="46" cy="40" r="4.5" fill="#fff" ' + st + '/><path d="M44 40h4M46 38v4" stroke="' + ink + '" stroke-width="1.5"/>';
+  else g += '<circle cx="34" cy="40" r="3" fill="' + ink + '"/><circle cx="46" cy="40" r="3" fill="' + ink + '"/>';
+  // whiskers
+  const wx = o.snout ? 12 : 30;
+  g += '<path d="M' + wx + ' 50 l-14 -3 M' + wx + ' 52 l-14 1 M' + (wx + 6) + ' 50 l14 -3 M' + (wx + 6) + ' 52 l14 1" stroke="' + ink + '" stroke-width="1.6" stroke-linecap="round"/>';
+  // hat over the ears
+  if (o.hat) g += '<path d="M20 30 Q39 4 58 30z" fill="#E5484D" ' + st + '/><circle cx="39" cy="12" r="5" fill="#fff" ' + st + '/><rect x="18" y="27" width="42" height="8" rx="4" fill="#fff" ' + st + '/>';
+  if (o.toy) g += '<path d="M90 76 l12 -6 l6 10 l-12 6z" fill="#FFE680" ' + st + '/><circle cx="96" cy="76" r="1.8" fill="' + ink + '"/>';
+  return '<svg viewBox="0 0 120 96"><g transform="translate(' + (60 - 60 * s) + ' ' + (96 - 96 * s) + ') scale(' + s + ')">' + g + "</g></svg>";
+}
+H.catrule = (function(){
+  const FEATS = [
+    { k: "ears", t: "гострі вуха", c: "гострі_вуха" },
+    { k: "whisk", t: "вуса", c: "вуса" },
+    { k: "tail", t: "хвіст", c: "хвіст" },
+    { k: "fur", t: "шерсть", c: "шерсть" },
+    { k: "small", t: "маленький", c: "маленький" }
+  ];
+  const ANIMALS = [
+    { name: "Кіт", cat: true, f: { ears: 1, whisk: 1, tail: 1, fur: 1, small: 1 }, svg: { col: "#A9B2C6", ears: "pointy", tail: "long" } },
+    { name: "Лисиця", cat: false, f: { ears: 1, whisk: 1, tail: 1, fur: 1, small: 1 }, svg: { col: "#F07A2A", ears: "pointy", tail: "bushy", snout: 1, face: "#fff" } },
+    { name: "Кіт-сфінкс", cat: true, f: { ears: 1, whisk: 1, tail: 1, fur: 0, small: 1 }, svg: { col: "#F2B8A6", ears: "pointy", tail: "long", wrinkles: 1 } },
+    { name: "Хаскі", cat: false, f: { ears: 1, whisk: 1, tail: 1, fur: 1, small: 0 }, svg: { col: "#8C96A8", ears: "pointy", tail: "curl", snout: 1, face: "#fff", big: 1 } },
+    { name: "Кіт без хвоста", cat: true, f: { ears: 1, whisk: 1, tail: 0, fur: 1, small: 1 }, svg: { col: "#E8A85A", ears: "pointy", tail: "none", stripes: 0 } },
+    { name: "Тигр", cat: false, f: { ears: 0, whisk: 1, tail: 1, fur: 1, small: 0 }, svg: { col: "#F59A23", ears: "round", tail: "long", stripes: 1, big: 1 } },
+    { name: "Кіт у шапці", cat: true, f: { ears: 0, whisk: 1, tail: 1, fur: 1, small: 1 }, svg: { col: "#5A5F73", hat: 1, tail: "long" } },
+    { name: "Іграшковий кіт", cat: false, f: { ears: 1, whisk: 1, tail: 1, fur: 1, small: 1 }, svg: { col: "#F7A8C8", ears: "pointy", tail: "long", toy: 1, seam: 1 } }
+  ];
+  let el, on = new Set(), busy = false, tries = 0, token = 0;
+  function code(){
+    const parts = FEATS.filter(f => on.has(f.k)).map(f => f.c + "()");
+    $("#crCode").innerHTML = parts.length ? "якщо (" + parts.join(" <i>і</i> ") + ") {<br>    це_кіт()<br>}" : "<span style='opacity:.6'>// обери ознаки вгорі</span>";
+  }
+  function clear(){ $$(".cr-card", el).forEach(c => c.classList.remove("ok", "bad", "judged", "scan")); }
+  async function check(){
+    if (busy) return;
+    if (!on.size){ D.say(el, "Спершу обери хоча б одну ознаку!"); Sound.buzz(); return; }
+    busy = true; const my = ++token; clear(); $("#crRes").textContent = "Біт перевіряє…";
+    const cards = $$(".cr-card", el); let errors = [], hits = 0;
+    for (let i = 0; i < ANIMALS.length; i++){
+      const a = ANIMALS[i], c = cards[i];
+      c.classList.add("scan"); await Deck.wait(260); if (my !== token) return;
+      const says = [...on].every(k => a.f[k]);
+      const right = says === a.cat;
+      c.querySelector(".verdict").textContent = (says ? "Біт: кіт" : "Біт: не кіт") + (right ? " ✓" : " ✗");
+      c.classList.remove("scan"); c.classList.add("judged", right ? "ok" : "bad");
+      if (right){ hits++; Sound.click(); } else { errors.push(a.name); Sound.buzz(); }
+    }
+    tries++;
+    $("#crRes").innerHTML = "Правильно: " + hits + " з 8. Помилок: <b>" + errors.length + "</b> (" + errors.join(", ") + ")";
+    const fox = errors.includes("Лисиця") && errors.includes("Іграшковий кіт");
+    D.say(el, tries < 2
+      ? (fox ? "Лисиця й іграшка мають усі ознаки кота! Спробуй інші ознаки." : "Ой, " + errors[0].toLowerCase() + " мене обдурив! Спробуй інше правило.")
+      : "Хоч як старайся, а правило помиляється. Люди впізнають кота, бо бачили тисячі котів. Може, і мені так вчитися?");
+    if (tries >= 2){ happy(el); stamp("catrule"); }
+    busy = false;
+  }
+  return {
+    init(s){
+      el = s;
+      $("#crChips").innerHTML = FEATS.map(f => '<button class="cr-chip" aria-pressed="false" data-k="' + f.k + '">' + f.t + "</button>").join("");
+      $("#crGrid").innerHTML = ANIMALS.map(a => '<div class="cr-card"><span class="verdict"></span>' + animalSVG(a.svg) + "<b>" + a.name + "</b></div>").join("");
+      $("#crChips").addEventListener("click", e => {
+        const b = e.target.closest(".cr-chip"); if (!b || busy) return;
+        const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k);
+        b.setAttribute("aria-pressed", on.has(k)); Sound.pop(); code(); clear();
+        $("#crRes").textContent = on.size ? "Натисни «Перевірити»." : "Обери хоча б одну ознаку.";
+      });
+      $("#crCheck").addEventListener("click", () => { Sound.click(); check(); });
+      code();
+    },
+    leave(){ token++; busy = false; }
+  };
+})();
+
+/* ================= history: timeline stations + put three events in order ================= */
+H.history = (function(){
+  const ST = [
+    { y: "1950", s: "Тюрінг", ico: "question", c: "#FFE9A8", t: "Чи може машина думати?", p: "Англійський вчений Алан Тюрінг поставив це питання й придумав гру-перевірку: якщо в листуванні не відрізнити машину від людини, значить, машина «думає»." },
+    { y: "1956", s: "Нова назва", ico: "bulb", c: "#FFE0C2", t: "Слово «штучний інтелект»", p: "Вчені зібралися на літню зустріч і вперше назвали так свою мрію. Вони думали: напишемо досить правил, і комп’ютер стане розумним. Ти вже бачив, чому з котами так не вийшло." },
+    { y: "1958", s: "Перцептрон", ico: "eye", c: "#E6DEFF", t: "Перший штучний нейрон", p: "Френк Розенблатт придумав перцептрон — нейрон, який вчиться на прикладах. Згодом він збудував машину, у якої замість очей було 400 фотоелементів (сітка 20×20)." },
+    { y: "1965", s: "Київ", ico: "layers", c: "#DDEBFF", ua: true, t: "Глибоке навчання з Києва", p: "Олексій Івахненко з Інституту кібернетики в Києві навчив мережі з кількох шарів нейронів. Його вважають одним із батьків «глибокого навчання». А інститут Віктора Глушкова створював власні комп’ютери." },
+    { y: "1966", s: "ELIZA", ico: "chat", c: "#D7ECFF", t: "Перший чат-бот", p: "Програма ELIZA відповідала на фрази людей. Вона нічого не розуміла, лише перекручувала слова в питання: «Мені сумно» → «Чому тобі сумно?». А люди годинами з нею балакали!" },
+    { y: "1997", s: "Шахи", ico: "chess", c: "#E3E8F3", t: "Комп’ютер виграв у чемпіона", p: "Комп’ютер Deep Blue обіграв чемпіона світу з шахів Гаррі Каспарова. Але він не вчився: він перебирав мільйони ходів щосекунди за правилами, які написали люди." },
+    { y: "2012", s: "Кіт Google", ico: "cat", c: "#FFE0EA", t: "Нейромережа знайшла котів", p: "Нейромережа Google переглянула 10 мільйонів кадрів з відео YouTube. Їй ніхто не казав, що таке кіт, але один її нейрон сам навчився впізнавати котів!" },
+    { y: "2016", s: "Го і малюнки", ico: "go", c: "#DDF7E7", t: "AlphaGo і Quick, Draw!", p: "Програма AlphaGo перемогла одного з найкращих гравців у го — гру, набагато складнішу за шахи. А ще Google випустив гру Quick, Draw!, на малюнках з якої вчився наш Біт." },
+    { y: "2022", s: "ChatGPT", ico: "brain", c: "#E6DEFF", t: "ШІ, що розмовляє", p: "З’явився ChatGPT — чат-бот, який вивчив величезну кількість текстів. Тепер ШІ пише, перекладає й малює, а люди вчаться ним користуватися." }
+  ];
+  const QUIZ = [{ i: 2, t: "Перший штучний нейрон" }, { i: 5, t: "Комп’ютер обіграв чемпіона з шахів" }, { i: 8, t: "З’явився ChatGPT" }];
+  let el, seen = new Set(), cur = -1, order = [], quizDone = false;
+  function show(i){
+    cur = i; seen.add(i);
+    const s = ST[i];
+    $$(".hs-st", el).forEach((b, k) => { b.classList.toggle("now", k === i); b.classList.toggle("seen", seen.has(k)); });
+    const b = $$(".hs-st", el)[i];
+    $("#hsBit").style.left = (b.offsetLeft + b.offsetWidth / 2 - 23) + "px";
+    $("#hsCard").innerHTML = '<div class="pic" style="--hc:' + s.c + '">' + Deck.ri(s.ico) + "</div><div><h3><small>" + s.y + (s.ua ? " · УКРАЇНА" : "") + "</small>" + s.t + "</h3><p>" + s.p + "</p></div>";
+    Sound.pop();
+    if (seen.size === ST.length && $("#hsQuiz").classList.contains("locked")){
+      $("#hsQuiz").classList.remove("locked");
+      $("#hsQuizText").textContent = "Торкнись подій від найстарішої до найновішої:";
+      D.say(el, "Усі станції пройдено!");
+    }
+  }
+  function quiz(){
+    order = [];
+    $("#hsQ").innerHTML = shuffle(QUIZ).map(q => '<button data-i="' + q.i + '"><span class="n">?</span>' + q.t + "</button>").join("");
+  }
+  return {
+    init(s){
+      el = s;
+      $("#hsLine").insertAdjacentHTML("beforeend", ST.map((st, i) => '<button class="hs-st' + (st.ua ? " ua" : "") + '" data-i="' + i + '"><span class="dot">' + Deck.ri(st.ico) + "</span><b>" + st.y + "</b><small>" + st.s + "</small></button>").join(""));
+      $("#hsLine").addEventListener("click", e => { const b = e.target.closest(".hs-st"); if (b) show(+b.dataset.i); });
+      $("#hsQ").addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b || b.classList.contains("picked") || quizDone) return;
+        const i = +b.dataset.i, want = QUIZ[order.length].i;
+        if (i !== want){ b.classList.add("wrong"); Sound.buzz(); setTimeout(() => b.classList.remove("wrong"), 450); D.say(el, "Ні, є подія ще давніша. Подивись на роки на стрічці!"); return; }
+        order.push(i); b.classList.add("picked"); b.querySelector(".n").textContent = order.length; Sound.click();
+        if (order.length === QUIZ.length){
+          quizDone = true; $$("#hsQ button").forEach(x => x.classList.add("right"));
+          $("#hsQuizText").textContent = "Правильно! 1958 → 1997 → 2022.";
+          D.say(el, "ШІ вже понад 75 років! Але по-справжньому розумним він став, коли з’явилося багато даних і швидкі чипи.");
+          Sound.win(); happy(el); stamp("history");
+        }
+      });
+      quiz();
+    },
+    enter(){ show(cur < 0 ? 0 : cur); },
+    leave(){ if (!quizDone) quiz(); }
+  };
+})();
+
+/* ================= invent: parts of a brain cell ↔ artificial neuron, + four stories ================= */
+H.invent = (function(){
+  const PARTS = [
+    { p: "in", t: "Дендрити → входи", d: "Дендрити — «гілочки», якими клітина отримує сигнали від інших клітин. У штучному нейроні це <b style='display:inline;font:inherit'>входи</b>: сонце, уроки, друг." },
+    { p: "w", t: "Синапси → ваги", d: "Синапс — місце, де клітини з’єднуються. Одні з’єднання сильні, інші слабкі, а коли ти вчишся, вони змінюються. У штучному нейроні це <b style='display:inline;font:inherit'>ваги</b>." },
+    { p: "sum", t: "Тіло клітини → сума і поріг", d: "Тіло клітини збирає всі сигнали. Якщо їх досить, клітина «спалахує». У штучному нейроні: <b style='display:inline;font:inherit'>сума ≥ поріг</b>." },
+    { p: "out", t: "Аксон → вихід", d: "Аксон — довгий «дріт», яким сигнал іде далі, до інших клітин. У штучному нейроні це <b style='display:inline;font:inherit'>вихід</b>: «так» чи «ні»." }
+  ];
+  const STORY = [
+    { y: "1943", s: "Нейрон на папері", d: "Лікар Воррен Маккалок, який вивчав мозок, і юний математик-самоук Волтер Піттс описали нейрон формулами: входи, сума, поріг. Але такий нейрон ще не вмів вчитися." },
+    { y: "1958", s: "Нейрон, що вчиться", d: "Френк Розенблатт додав ваги, які підкручуються самі, — перцептрон. Він збудував машину Mark I з 400 фотоелементами-«очима». Газети писали, що скоро машини ходитимуть і говоритимуть!" },
+    { y: "1969", s: "Холодна зима", d: "Вчені Мінський і Пейперт показали: один нейрон не розв’яже навіть простої задачі «або одне, або інше, але не обидва». Про нейромережі майже забули на багато років." },
+    { y: "1986", s: "Багато шарів", d: "Румельхарт, Гінтон і Вільямс показали, як навчати мережу з багатьох шарів: помилка йде назад і підкручує всі ваги. Так працюють і наші малюнки. У 2024 році Гінтон і Гопфілд отримали за нейромережі Нобелівську премію!" }
+  ];
+  let el, parts = new Set(), story = new Set();
+  const ink = "#16193A";
+  function bio(){
+    const hl = "#FFC93C";
+    return '' +
+      // dendrites + synapse knobs (inputs from other cells)
+      '<g data-p="in"><rect x="0" y="0" width="120" height="150" fill="transparent"/>' +
+        '<path class="hl-on" d="M118 75 L70 30 L34 22 M70 30 L48 46 M118 75 L60 76 L26 70 M60 76 L30 96 M118 75 L72 122 L36 130 M72 122 L44 108" fill="none" stroke="' + hl + '" stroke-width="12" stroke-linecap="round"/>' +
+        '<path d="M118 75 L70 30 L34 22 M70 30 L48 46 M118 75 L60 76 L26 70 M60 76 L30 96 M118 75 L72 122 L36 130 M72 122 L44 108" fill="none" stroke="#E287B8" stroke-width="5" stroke-linecap="round"/></g>' +
+      '<g data-p="w"><rect x="0" y="0" width="40" height="150" fill="transparent"/>' +
+        [[34, 22], [26, 70], [36, 130], [48, 46], [30, 96], [44, 108]].map(([x, y], i) => '<circle class="hl-on" cx="' + (x - 8) + '" cy="' + y + '" r="11" fill="' + hl + '"/><circle cx="' + (x - 8) + '" cy="' + y + '" r="' + [6, 4, 5, 3, 6, 4][i] + '" fill="#7A5CFA" stroke="' + ink + '" stroke-width="2"/>').join("") + "</g>" +
+      // cell body
+      '<g data-p="sum"><ellipse class="hl-on" cx="150" cy="75" rx="52" ry="44" fill="' + hl + '"/><ellipse cx="150" cy="75" rx="42" ry="35" fill="#F7B7D7" stroke="' + ink + '" stroke-width="3"/><circle cx="146" cy="72" r="13" fill="#C2418C" stroke="' + ink + '" stroke-width="2.5"/></g>' +
+      // axon with myelin and terminals
+      '<g data-p="out"><rect x="190" y="40" width="370" height="70" fill="transparent"/>' +
+        '<path class="hl-on" d="M192 75 H470 M470 75 L520 45 M470 75 L530 75 M470 75 L520 105" fill="none" stroke="' + hl + '" stroke-width="14" stroke-linecap="round"/>' +
+        '<path d="M192 75 H470 M470 75 L520 45 M470 75 L530 75 M470 75 L520 105" fill="none" stroke="#E287B8" stroke-width="5" stroke-linecap="round"/>' +
+        [220, 280, 340, 400].map(x => '<rect x="' + x + '" y="65" width="44" height="20" rx="10" fill="#FFE0EF" stroke="' + ink + '" stroke-width="2.5"/>').join("") +
+        '<circle cx="522" cy="45" r="6" fill="#C2418C" stroke="' + ink + '" stroke-width="2"/><circle cx="533" cy="75" r="6" fill="#C2418C" stroke="' + ink + '" stroke-width="2"/><circle cx="522" cy="105" r="6" fill="#C2418C" stroke="' + ink + '" stroke-width="2"/>' +
+        '<path d="M545 75 h12 M551 69 l6 6 -6 6" fill="none" stroke="' + ink + '" stroke-width="2.5" stroke-linecap="round"/></g>';
+  }
+  function art(){
+    const hl = "#FFC93C", ys = [22, 60, 98], em = ["☀️", "📚", "📞"];
+    return '' +
+      '<g data-p="in"><rect x="0" y="0" width="80" height="120" fill="transparent"/>' + ys.map((y, i) => '<circle class="hl-on" cx="40" cy="' + y + '" r="22" fill="' + hl + '"/><circle cx="40" cy="' + y + '" r="16" fill="#fff" stroke="' + ink + '" stroke-width="3"/><text x="40" y="' + (y + 6) + '" text-anchor="middle" font-size="16">' + em[i] + "</text>").join("") + "</g>" +
+      '<g data-p="w"><rect x="60" y="0" width="200" height="120" fill="transparent"/>' + ys.map((y, i) => '<path class="hl-on" d="M58 ' + y + ' L242 60" stroke="' + hl + '" stroke-width="12" stroke-linecap="round"/><path d="M58 ' + y + ' L242 60" stroke="#7A5CFA" stroke-width="' + [3, 6, 3][i] + '" stroke-linecap="round"/>').join("") +
+        ys.map((y, i) => '<rect x="122" y="' + ((y + 60) / 2 - 11 + (i - 1) * 4) + '" width="44" height="22" rx="8" fill="#fff" stroke="' + ink + '" stroke-width="2"/><text x="144" y="' + ((y + 60) / 2 + 5 + (i - 1) * 4) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">×' + ["1", "2", "1"][i] + "</text>").join("") + "</g>" +
+      '<g data-p="sum"><circle class="hl-on" cx="290" cy="60" r="50" fill="' + hl + '"/><circle cx="290" cy="60" r="40" fill="#7A5CFA" stroke="' + ink + '" stroke-width="3"/><text x="290" y="56" text-anchor="middle" fill="#fff" font-family="Unbounded, sans-serif" font-weight="800" font-size="20">Σ</text><text x="290" y="78" text-anchor="middle" fill="#fff" font-family="Nunito, sans-serif" font-weight="800" font-size="12">≥ поріг</text></g>' +
+      '<g data-p="out"><rect x="330" y="20" width="230" height="80" fill="transparent"/><path class="hl-on" d="M332 60 H470" stroke="' + hl + '" stroke-width="14" stroke-linecap="round"/><path d="M332 60 H470 M460 50 l12 10 -12 10" fill="none" stroke="' + ink + '" stroke-width="4" stroke-linecap="round"/><circle cx="505" cy="60" r="26" fill="#2EC46D" stroke="' + ink + '" stroke-width="3"/><text x="505" y="66" text-anchor="middle" fill="#fff" font-family="Nunito, sans-serif" font-weight="900" font-size="15">так</text></g>';
+  }
+  function show(i){
+    const P = PARTS[i]; parts.add(i);
+    $$("[data-p]", el).forEach(g => g.classList.toggle("hl", g.dataset.p === P.p));
+    $$("#ivParts button").forEach((b, k) => { b.classList.toggle("now", k === i); b.classList.toggle("seen", parts.has(k)); });
+    $$("#ivStory button").forEach(b => b.classList.remove("now"));
+    $("#ivInfo").innerHTML = "<b>" + P.t + "</b>" + P.d;
+    Sound.pop(); check();
+  }
+  function tell(i){
+    const S = STORY[i]; story.add(i);
+    $$("[data-p]", el).forEach(g => g.classList.remove("hl"));
+    $$("#ivParts button").forEach(b => b.classList.remove("now"));
+    $$("#ivStory button").forEach((b, k) => { b.classList.toggle("now", k === i); b.classList.toggle("seen", story.has(k)); });
+    $("#ivInfo").innerHTML = "<b>" + S.y + " · " + S.s + "</b>" + S.d;
+    Sound.pop(); check();
+  }
+  function check(){
+    const li = $$("#ivGoals li");
+    li[0].classList.toggle("done", parts.size === PARTS.length);
+    li[1].classList.toggle("done", story.size === STORY.length);
+    if (parts.size === PARTS.length && story.size === STORY.length && !D.hasStamp("invent")){
+      D.say(el, "Від клітини мозку — до нейронки, що вгадує малюнки. Шлях завдовжки 80 років!");
+      Sound.win(); happy(el); stamp("invent");
+    } else if (parts.size === PARTS.length && story.size === 0) D.say(el, "Усі частини знайдено! Тепер історії внизу.");
+  }
+  return {
+    init(s){
+      el = s;
+      $("#ivBio").innerHTML = bio(); $("#ivArt").innerHTML = art();
+      $("#ivParts").innerHTML = PARTS.map((p, i) => '<button data-i="' + i + '">' + ["Дендрити", "Синапси", "Тіло клітини", "Аксон"][i] + "</button>").join("");
+      $("#ivStory").innerHTML = STORY.map((st, i) => '<button data-i="' + i + '"><b>' + st.y + "</b><small>" + st.s + "</small></button>").join("");
+      $("#ivParts").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); });
+      $("#ivStory").addEventListener("click", e => { const b = e.target.closest("button"); if (b) tell(+b.dataset.i); });
+      s.querySelectorAll(".iv-pic svg").forEach(svg => svg.addEventListener("click", e => {
+        const g = e.target.closest("[data-p]"); if (!g) return;
+        show(PARTS.findIndex(p => p.p === g.dataset.p));
+      }));
+    }
+  };
+})();
+
+/* ================= neuron: 3 inputs × weights ≥ threshold; perceptron learning ================= */
+H.neuron = (function(){
+  const IN = [{ e: "☀️", t: "сонячно" }, { e: "📚", t: "уроки зроблені" }, { e: "📞", t: "друг кличе" }];
+  const DAYS = [[1, 1, 0, 1], [1, 0, 1, 0], [0, 1, 1, 1], [0, 1, 0, 0], [1, 1, 1, 1], [0, 0, 1, 0]];   // go = homework and (sun or friend)
+  const WMIN = -5, WMAX = 5, TMIN = 0, TMAX = 9;
+  const Y = [20, 98, 176];
+  let el, w = [0, 0, 0], th = 1, x = [1, 1, 0], token = 0, learning = false, steps = 0, manual = false;
+  const clamp = Deck.clamp;
+  const out = v => v[0] * w[0] + v[1] * w[1] + v[2] * w[2] >= th ? 1 : 0;
+  function wires(){
+    const svg = $("#nrWires"); svg.innerHTML = "";
+    Y.forEach((y, i) => {
+      const a = Math.abs(w[i]), col = w[i] > 0 ? "#2BAA6B" : w[i] < 0 ? "#E5484D" : "#B6BDD6";
+      Deck.svgEl("path", { d: "M302 " + (y + 29) + " C340 " + (y + 29) + " 330 124 358 124", fill: "none", stroke: col, "stroke-width": 3 + a * 2.2, "stroke-linecap": "round", opacity: x[i] ? 1 : .35 }, svg);
+    });
+    Deck.svgEl("path", { d: "M462 124 H484", stroke: "#16193A", "stroke-width": 4 }, svg);
+  }
+  function paint(highlight){
+    w.forEach((v, i) => { $("#nrW" + i).value = v; $("#nrWv" + i).textContent = (v > 0 ? "+" : "") + v; });
+    $("#nrT").value = th; $("#nrTv").textContent = th;
+    $$(".nr-in button", el).forEach((b, i) => b.setAttribute("aria-pressed", !!x[i]));
+    const sum = x[0] * w[0] + x[1] * w[1] + x[2] * w[2];
+    $("#nrSum").textContent = sum;
+    const o = out(x);
+    $("#nrLamp").classList.toggle("on", !!o); $("#nrLamp").textContent = o ? "🚶" : "🏠";
+    $("#nrOutTxt").textContent = o ? "Іду гуляти!" : "Сиджу вдома";
+    let good = 0;
+    $("#nrDays").innerHTML = DAYS.map((d, k) => {
+      const o2 = out(d), ok = o2 === d[3]; if (ok) good++;
+      return '<tr' + (k === highlight ? ' class="now"' : "") + "><td>" + (k + 1) + "</td><td>" + (d[0] ? "так" : "—") + "</td><td>" + (d[1] ? "так" : "—") + "</td><td>" + (d[2] ? "так" : "—") + "</td><td>" + (d[3] ? "🚶 так" : "🏠 ні") + '</td><td class="res ' + (ok ? "ok" : "bad") + '">' + (o2 ? "🚶" : "🏠") + (ok ? " ✓" : " ✗") + "</td></tr>";
+    }).join("");
+    wires();
+    return good;
+  }
+  function goals(good){
+    const li = $$("#nrGoals li");
+    if (manual) li[0].classList.add("done");
+    return good;
+  }
+  async function learn(){
+    if (learning){ token++; learning = false; $("#nrLearn").textContent = "🧠 Вчити"; return; }
+    learning = true; const my = ++token; $("#nrLearn").textContent = "⏸ Стоп";
+    D.say(el, "Вчуся! Дивлюсь на кожен день. Помилився — підкручую ваги.");
+    for (let ep = 0; ep < 60; ep++){
+      let wrong = 0;
+      for (let k = 0; k < DAYS.length; k++){
+        const d = DAYS[k], e = d[3] - out(d);
+        paint(k); await Deck.wait(e ? 420 : 160); if (my !== token) return;
+        if (e){
+          wrong++; steps++;
+          w = w.map((v, i) => clamp(v + e * d[i], WMIN, WMAX)); th = clamp(th - e, TMIN, TMAX);
+          Sound.pop(); paint(k); $("#nrCnt").textContent = "Підкручувань ваг: " + steps;
+          await Deck.wait(420); if (my !== token) return;
+        }
+      }
+      if (!wrong) break;
+    }
+    learning = false; $("#nrLearn").textContent = "🧠 Вчити";
+    const good = paint(-1);
+    if (good === DAYS.length){
+      $$("#nrGoals li")[1].classList.add("done");
+      const big = IN[w.indexOf(Math.max(...w))].t; D.say(el, "Готово: усі 6 днів ✓! Я сам знайшов ваги: найважливіше для мене — «" + big + "». Так вчиться кожен нейрон.");
+      Sound.win(); happy(el); stamp("neuron");
+    }
+  }
+  return {
+    init(s){
+      el = s;
+      const net = $("#nrNet");
+      IN.forEach((n, i) => {
+        net.insertAdjacentHTML("beforeend",
+          '<div class="nr-in" style="top:' + Y[i] + 'px"><button aria-pressed="false" data-i="' + i + '">' + n.e + "</button><span>" + n.t + "</span>" +
+          '<div class="nr-w"><small>вага</small><input type="range" min="' + WMIN + '" max="' + WMAX + '" step="1" value="0" id="nrW' + i + '" aria-label="Вага: ' + n.t + '"><b id="nrWv' + i + '">0</b></div></div>');
+      });
+      net.insertAdjacentHTML("beforeend",
+        '<div class="nr-body"><small>сума</small><b id="nrSum">0</b></div>' +
+        '<div class="nr-th"><small>поріг</small><input type="range" min="' + TMIN + '" max="' + TMAX + '" step="1" value="1" id="nrT" aria-label="Поріг"><b id="nrTv">1</b></div>' +
+        '<div class="nr-out"><div class="nr-lamp" id="nrLamp">🏠</div><span id="nrOutTxt">Сиджу вдома</span></div>');
+      $$(".nr-in button", net).forEach(b => b.addEventListener("click", () => { const i = +b.dataset.i; x[i] = x[i] ? 0 : 1; Sound.click(); paint(-1); }));
+      [0, 1, 2].forEach(i => $("#nrW" + i).addEventListener("input", e => {
+        if (learning) return; w[i] = +e.target.value; manual = true;
+        const good = goals(paint(-1));
+        D.say(el, good === 6 ? "Ого, ти сам налаштував нейрон! Усі 6 днів ✓." : "Правильно " + good + " з 6 днів. Підкрути ще або натисни «Вчити».");
+        if (good === 6){ $$("#nrGoals li")[1].classList.add("done"); Sound.win(); happy(el); stamp("neuron"); }
+      }));
+      $("#nrT").addEventListener("input", e => { if (learning) return; th = +e.target.value; manual = true; const good = goals(paint(-1)); D.say(el, "Правильно " + good + " з 6 днів."); if (good === 6){ $$("#nrGoals li")[1].classList.add("done"); stamp("neuron"); } });
+      $("#nrLearn").addEventListener("click", () => { Sound.click(); learn(); });
+      $("#nrReset").addEventListener("click", () => { token++; learning = false; $("#nrLearn").textContent = "🧠 Вчити"; w = [0, 0, 0]; th = 1; steps = 0; $("#nrCnt").textContent = ""; Sound.click(); paint(-1); D.say(el, "Ваги скинуто. Нейрон знову нічого не вміє."); });
+      paint(-1);
+    },
+    leave(){ token++; learning = false; $("#nrLearn").textContent = "🧠 Вчити"; paint(-1); }
+  };
+})();
+
+/* ================= doodle: the ready-trained network guesses drawings live ================= */
+H.doodle = (function(){
+  const M = window.DOODLE_MODEL, GAL = window.DOODLE_GALLERY, DN = window.DoodleNet;
+  const CL = M.classes, NETS = M.states.map(s => DN.decode(s));
+  const SEEN = [{ t: "Новачок", s: "по 1 малюнку" }, { t: "Учень", s: "по 50" }, { t: "Майстер", s: "по 5 000" }];
+  const ROUNDS = 6, SECS = 20;
+  let el, cv, ctx, strokes = [], curStroke = null, level = 2, mode = "game";
+  let rounds = [], ri = 0, target = -1, t0 = 0, timer = 0, roundOver = true, results = [], lastPredict = 0, pending = 0, last = null;
+  const uk = i => CL[i].uk;
+
+  /* --- pad --- */
+  function redraw(){
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = 14; ctx.strokeStyle = "#16193A";
+    strokes.forEach(s => { ctx.beginPath(); s.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); if (s.length === 1) ctx.lineTo(s[0][0] + .1, s[0][1]); ctx.stroke(); });
+    $("#ddPh").hidden = strokes.length > 0;
+  }
+  function pos(e){ const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+  function canDraw(){ return mode === "free" || !roundOver; }
+  function clearPad(){ strokes = []; curStroke = null; redraw(); predict(); }
+
+  /* --- small canvases --- */
+  function paintBitmap(canvas, x, inkOnWhite){
+    const c = canvas.getContext("2d"), img = c.createImageData(28, 28);
+    for (let i = 0; i < 784; i++){ const v = Math.round(255 - x[i] * (255 - 22)); img.data[i * 4] = v; img.data[i * 4 + 1] = Math.round(255 - x[i] * (255 - 25)); img.data[i * 4 + 2] = Math.round(255 - x[i] * (255 - 58)); img.data[i * 4 + 3] = 255; }
+    c.putImageData(img, 0, 0);
+  }
+  function galleryBitmap(b64){
+    const bin = atob(b64), x = new Float32Array(784);
+    for (let j = 0; j < 784; j++){ const q = bin.charCodeAt(j >> 1); x[j] = ((j % 2 ? q & 15 : q >> 4) * 17) / 255; }
+    return x;
+  }
+  function thumb(strokesCopy, size){
+    const c = document.createElement("canvas"); c.width = c.height = size * 2;
+    const g = c.getContext("2d"), pts = strokesCopy.flat();
+    if (!pts.length) return c;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const k = (size * 2 - 20) / Math.max(x1 - x0, y1 - y0, 1), ox = size - (x0 + x1) / 2 * k, oy = size - (y0 + y1) / 2 * k;
+    g.lineCap = g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = "#16193A";
+    strokesCopy.forEach(s => { g.beginPath(); s.forEach((p, i) => i ? g.lineTo(p[0] * k + ox, p[1] * k + oy) : g.moveTo(p[0] * k + ox, p[1] * k + oy)); g.stroke(); });
+    return c;
+  }
+  function gallery(ci, title){
+    $("#ddGal").innerHTML = '<span class="cap">' + title + '</span><div class="row4"></div>';
+    const row = $("#ddGal .row4");
+    GAL[CL[ci].id].forEach(b64 => { const c = document.createElement("canvas"); c.width = c.height = 28; paintBitmap(c, galleryBitmap(b64)); row.appendChild(c); });
+  }
+  function knowList(){
+    $("#ddGal").innerHTML = '<span class="cap">Біт знає 20 речей</span><div class="dd-know">' + CL.map(c => "<span>" + c.uk + "</span>").join("") + "</div>";
+  }
+
+  /* --- guessing --- */
+  function bars(probs){
+    const t = probs ? DN.top(probs, 3) : [];
+    $("#ddGuess").innerHTML = '<span class="cap">Біт думає, що це…</span>' + [0, 1, 2].map(k => {
+      const i = t[k];
+      return '<div class="dd-bar"><span>' + (i == null ? "…" : uk(i)) + '</span><span class="tr"><i style="width:' + (i == null ? 0 : probs[i] * 100) + '%"></i></span><span>' + (i == null ? "" : pct(probs[i])) + "</span></div>";
+    }).join("");
+  }
+  function predict(){
+    lastPredict = Date.now();
+    const x = DN.rasterize(strokes);
+    paintBitmap($("#ddSee"), x);
+    const neurons = $$("#ddNeurons i");
+    if (!strokes.length){
+      bars(null); neurons.forEach(n => n.style.opacity = .12); last = null;
+      if (mode === "free") knowList();   // a cleared pad also clears the «як малюють інші» gallery
+      if (canDraw()) D.say(el, mode === "game" ? "Малюй! Я дивлюсь." : "Малюй що завгодно з цих 20 речей. Або спробуй мене обдурити!");
+      return;
+    }
+    const r = DN.forward(NETS[level], x); last = r;
+    let mx = 0; r.hidden.forEach(v => mx = Math.max(mx, v));
+    neurons.forEach((n, i) => n.style.opacity = .12 + .88 * (mx ? r.hidden[i] / mx : 0));
+    bars(r.probs);
+    const top = DN.top(r.probs, 1)[0], p = r.probs[top];
+    if (mode === "game" && !roundOver){
+      if (top === target && p >= 0.4) return win();
+      D.say(el, p < .5 ? "Бачу… " + uk(top) + "? Хм…" : "Це " + uk(top) + "? Ні, не те…");
+    } else if (mode === "free"){
+      D.say(el, p >= .7 ? "Я знаю, це " + uk(top) + "!" : p >= .4 ? "Здається, це " + uk(top) + "…" : "Хм… " + uk(top) + "? Не впевнений.");
+      gallery(top, "Як малюють «" + uk(top) + "» інші люди");
+    }
+  }
+  function schedule(){
+    if (pending) return;
+    const wait = Math.max(0, 250 - (Date.now() - lastPredict));
+    pending = setTimeout(() => { pending = 0; predict(); }, wait);
+  }
+
+  /* --- game --- */
+  function startGame(){
+    mode = "game"; results = []; ri = 0;
+    rounds = shuffle(CL.map((_, i) => i)).slice(0, ROUNDS);
+    $("#ddOver").hidden = true; startRound();
+  }
+  function startRound(){
+    target = rounds[ri]; roundOver = false; strokes = []; redraw();
+    $("#ddWord").textContent = uk(target); $("#ddRound").textContent = (ri + 1) + " / " + ROUNDS;
+    $("#ddSkip").textContent = "⏭ Пропустити"; knowList();
+    t0 = Date.now(); clearInterval(timer); timer = setInterval(tick, 100); tick();
+    predict(); Sound.pop();
+  }
+  function tick(){
+    const left = Math.max(0, SECS - (Date.now() - t0) / 1000);
+    $("#ddTimerBar").style.width = (left / SECS * 100) + "%";
+    $("#ddTimer").classList.toggle("low", left < 5);
+    if (left <= 0 && !roundOver) lose();
+  }
+  function endRound(ok){
+    roundOver = true; clearInterval(timer);
+    results.push({ target, ok, strokes: strokes.map(s => s.slice()) });
+    gallery(target, "Як малювали «" + uk(target) + "» інші люди");
+    $("#ddSkip").textContent = ri + 1 < ROUNDS ? "Далі →" : "Підсумок →";
+  }
+  function win(){ endRound(true); Sound.win(); happy(el); D.say(el, "Я знаю! Це " + uk(target) + "! 🎉"); }
+  function lose(){
+    endRound(false); Sound.buzz();
+    const top = last ? DN.top(last.probs, 1)[0] : -1;
+    D.say(el, top >= 0 ? "Не вгадав… Я думав, це " + uk(top) + ". Подивись, як малюють інші." : "Час вийшов! Подивись, як малюють інші.");
+  }
+  function next(){
+    if (mode !== "game") return;
+    if (!roundOver){ lose(); return; }
+    ri++;
+    if (ri < ROUNDS) return startRound();
+    summary();
+  }
+  function summary(){
+    const n = results.filter(r => r.ok).length, o = $("#ddOver");
+    o.innerHTML = "<h3>Біт вгадав " + n + " з " + ROUNDS + "!</h3><div class='dd-thumbs'></div><p>Біт бачив тисячі малюнків від людей з усього світу. А тебе бачить уперше!</p><button class='btn' id='ddAgain'>↺ Ще гра</button>";
+    const box = $(".dd-thumbs", o);
+    results.forEach(r => { const d = document.createElement("div"); d.className = r.ok ? "ok" : "bad"; d.appendChild(thumb(r.strokes, 45)); d.insertAdjacentHTML("beforeend", "<span>" + uk(r.target) + (r.ok ? " ✓" : " ✗") + "</span>"); box.appendChild(d); });
+    $("#ddAgain", o).addEventListener("click", () => { Sound.click(); startGame(); });
+    o.hidden = false; $("#ddSkip").textContent = "⏭ Пропустити";
+    D.say(el, n >= 4 ? "Ура! Ми з тобою чудова команда!" : "Деякі малюнки мені важкі. Спробуємо ще?");
+    Sound.ding(); happy(el); stamp("doodle");
+  }
+  function setMode(m){
+    clearInterval(timer); mode = m;
+    $("#ddGame").setAttribute("aria-pressed", m === "game"); $("#ddFree").setAttribute("aria-pressed", m === "free");
+    $("#ddGame").classList.toggle("ghost", m !== "game"); $("#ddFree").classList.toggle("ghost", m !== "free");
+    $("#ddTask").style.visibility = $("#ddTimer").style.visibility = $("#ddSkip").style.visibility = m === "game" ? "visible" : "hidden";
+    if (m === "game") intro(); else { roundOver = true; $("#ddOver").hidden = true; strokes = []; redraw(); knowList(); predict(); }
+  }
+  function intro(){
+    roundOver = true; strokes = []; redraw(); bars(null); knowList();
+    $("#ddWord").textContent = "…"; $("#ddRound").textContent = ""; $("#ddTimerBar").style.width = "100%";
+    const o = $("#ddOver");
+    o.innerHTML = "<h3>6 завдань по 20 секунд</h3><p>Біт скаже, що намалювати. Малюй, а він вгадуватиме наживо.<br>Малюнок <b>нікуди не відправляється</b>: Біт думає прямо на iPad.</p><button class='btn big' id='ddStart'>▶ Почати</button>";
+    $("#ddStart", o).addEventListener("click", () => { Sound.click(); startGame(); });
+    o.hidden = false;
+    D.say(el, "Мене навчили на 100 000 малюнках з гри Quick, Draw!. Перевіримо?");
+  }
+
+  return {
+    init(s){
+      el = s; cv = $("#ddCanvas"); ctx = cv.getContext("2d");
+      $("#ddNeurons").innerHTML = "<i></i>".repeat(64);
+      $("#ddSeg").innerHTML = M.states.map((st, i) => '<button data-l="' + i + '" aria-pressed="' + (i === level) + '">' + SEEN[i].t + "<small>" + SEEN[i].s + "<br>вгадує " + Math.round(st.acc * 100) + "%</small></button>").join("");
+      $("#ddSeg").addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b) return;
+        level = +b.dataset.l; $$("#ddSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); Sound.click();
+        if (strokes.length) predict();
+        if (level === 0) D.say(el, "Я бачив лише по одному малюнку кожної речі… Мені важко!");
+      });
+      cv.addEventListener("pointerdown", e => {
+        if (!canDraw()) return; e.preventDefault();
+        try { cv.setPointerCapture(e.pointerId); } catch(_){}
+        curStroke = [pos(e)]; strokes.push(curStroke); redraw(); schedule();
+      });
+      cv.addEventListener("pointermove", e => {
+        if (!curStroke) return; e.preventDefault();
+        const p = pos(e), q = curStroke[curStroke.length - 1];
+        if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 4) return;
+        curStroke.push(p);
+        ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+        schedule();
+      });
+      const end = () => { if (!curStroke) return; curStroke = null; clearTimeout(pending); pending = 0; predict(); };
+      cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end); cv.addEventListener("lostpointercapture", end);
+      $("#ddClear").addEventListener("click", () => { if (!canDraw()) return; Sound.click(); clearPad(); });
+      $("#ddSkip").addEventListener("click", () => { Sound.click(); next(); });
+      $("#ddGame").addEventListener("click", () => { Sound.click(); setMode("game"); });
+      $("#ddFree").addEventListener("click", () => { Sound.click(); setMode("free"); });
+      redraw(); setMode("game");
+    },
+    leave(){ clearInterval(timer); clearTimeout(pending); pending = 0; curStroke = null; if (mode === "game" && !roundOver) setMode("game"); }
+  };
+})();
+
+/* ================= chat: next-word prediction from a tiny hand-made table ================= */
+H.chat = (function(){
+  /* word → [next word, weight]; "." ends the sentence */
+  const G = {
+    "^": [["Біт", 40], ["Кіт", 30], ["Робот", 20], ["Учень", 10]],
+    "Біт": [["любить", 35], ["малює", 25], ["їде", 20], ["знає", 20]],
+    "Кіт": [["любить", 40], ["спить", 35], ["ловить", 25]],
+    "Робот": [["малює", 40], ["любить", 30], ["знає", 30]],
+    "Учень": [["малює", 40], ["знає", 35], ["любить", 25]],
+    "любить": [["малювати", 30], ["молоко", 25], ["байти", 25], ["котів", 20]],
+    "малює": [["кота", 40], ["сонце", 35], ["робота", 25]],
+    "малювати": [["сонце", 50], ["котів", 30], ["роботів", 20]],
+    "їде": [["до", 70], ["у", 30]],
+    "до": [["школи", 55], ["процесора", 45]],
+    "у": [["місто", 60], ["хмару", 40]],
+    "знає": [["багато", 40], ["усе", 35], ["відповідь", 25]],
+    "спить": [["на", 70], ["весь", 30]],
+    "на": [["клавіатурі", 60], ["дивані", 40]],
+    "весь": [["день", 100]],
+    "ловить": [["мишку", 60], ["байти", 40]],
+    "і": [["малює", 30], ["спить", 25], ["знає", 25], ["любить", 20]]
+  };
+  const END = [[".", 60], ["і", 40]];
+  let el, words = [], done = 0, sentences = 0, auto = 0;
+  const nexts = w => G[w] || END;
+  function render(){
+    const last = words.length ? words[words.length - 1] : "^";
+    $("#chSent").innerHTML = words.length ? words.map((w, i) => "<span" + (i === words.length - 1 ? ' class="cur"' : "") + ">" + w + "</span>").join("") : "<em>Тут з’явиться речення…</em>";
+    const finished = last === ".";
+    $("#chCap").textContent = finished ? "Речення готове!" : words.length ? "Яке слово далі після «" + last + "»?" : "Перше слово";
+    const opts = finished ? [] : nexts(last), sum = opts.reduce((s, o) => s + o[1], 0);
+    $("#chOpts").innerHTML = opts.map(o => '<button class="ch-opt" data-w="' + o[0] + '"><span>' + (o[0] === "." ? "· (крапка)" : o[0]) + '</span><span class="tr"><i style="width:' + (o[1] / sum * 100) + '%"></i></span><span>' + Math.round(o[1] / sum * 100) + "%</span></button>").join("");
+    $("#chAuto").disabled = finished;
+    $("#chCount").textContent = "Речень готово: " + Math.min(sentences, 2) + " з 2";
+  }
+  function add(w){
+    words.push(w); Sound.pop();
+    if (w === "."){
+      sentences++; render();
+      const text = words.join(" ").replace(" .", ".").replace(/ і /g, " і ");
+      D.say(el, "«" + text + "» Звучить як речення, правда? А я просто рахував, які слова йдуть одне за одним!");
+      if (sentences >= 2){ Sound.win(); happy(el); stamp("chat"); }
+      return;
+    }
+    if (words.length > 14){ words.push("."); sentences++; }
+    render();
+    D.say(el, words.length === 1 ? "Почали! Що далі?" : "Після «" + w + "» я зазвичай бачу ось ці слова.");
+  }
+  function pickAuto(){
+    const last = words.length ? words[words.length - 1] : "^";
+    if (last === ".") return;
+    const opts = nexts(last), sum = opts.reduce((s, o) => s + o[1], 0);
+    let r = Math.random() * sum, pick = opts[0][0];
+    for (const o of opts){ r -= o[1]; if (r <= 0){ pick = o[0]; break; } }
+    const b = $$(".ch-opt", el).find(x => x.dataset.w === pick);
+    if (b){ b.classList.add("pick"); }
+    clearTimeout(auto); auto = setTimeout(() => add(pick), 450);
+  }
+  return {
+    init(s){
+      el = s;
+      $("#chOpts").addEventListener("click", e => { const b = e.target.closest(".ch-opt"); if (b) add(b.dataset.w); });
+      $("#chAuto").addEventListener("click", () => { Sound.click(); pickAuto(); });
+      $("#chNew").addEventListener("click", () => { Sound.click(); words = []; render(); D.say(el, "Нове речення! З якого слова почнемо?"); });
+      render();
+    },
+    leave(){ clearTimeout(auto); }
+  };
+})();
+
+/* ================= mistake: trained only on red apples ================= */
+function fruitSVG(kind){
+  const ink = "#16193A", st = 'stroke="' + ink + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  const apple = c => '<path d="M50 30c-8-7-30-8-30 16 0 18 13 32 22 32 4 0 5-2 8-2s4 2 8 2c9 0 22-14 22-32 0-24-22-23-30-16z" fill="' + c + '" ' + st + '/><path d="M50 30c0-8 3-12 8-16" fill="none" ' + st + '/><path d="M54 22c6-8 16-8 18-4-4 6-12 8-18 4z" fill="#5BC46B" ' + st + '/><ellipse cx="36" cy="44" rx="5" ry="8" fill="#fff" opacity=".45"/>';
+  const S = {
+    apple: apple("#E5484D"), apple2: apple("#D63A55"), apple3: apple("#F0533E"), apple4: apple("#C9303F"),
+    green: apple("#8BD35B"),
+    banana: '<path d="M22 30c6 30 34 46 58 34-22 0-40-14-48-36z" fill="#FFD43B" ' + st + '/><path d="M20 26l4 6" ' + st + '/>',
+    lemon: '<ellipse cx="50" cy="52" rx="28" ry="20" fill="#FFE34D" ' + st + '/><path d="M20 52l-4 0M80 52l4 0" ' + st + '/>',
+    cucumber: '<rect x="14" y="40" width="72" height="24" rx="12" fill="#4FAF55" ' + st + '/><path d="M30 48h.01M46 56h.01M62 48h.01M74 56h.01" stroke="#E6FFD9" stroke-width="3" stroke-linecap="round"/>',
+    ball: '<circle cx="50" cy="50" r="28" fill="#E5484D" ' + st + '/><path d="M24 42c16 8 36 8 52 0M24 58c16-8 36-8 52 0" fill="none" stroke="#fff" stroke-width="4"/><circle cx="50" cy="50" r="28" fill="none" ' + st + '/>',
+    tomato: '<ellipse cx="50" cy="54" rx="30" ry="24" fill="#F0433A" ' + st + '/><path d="M50 32l-8 -6 4 8-10 0 10 4-4 8 8-6 8 6-4-8 10-4-10 0 4-8z" fill="#3FA34D" ' + st + '/>',
+    strawberry: '<path d="M26 36c0-6 48-6 48 0 0 18-12 38-24 42-12-4-24-24-24-42z" fill="#E5484D" ' + st + '/><path d="M30 34l8-10 6 8 6-10 6 10 6-8 8 10z" fill="#3FA34D" ' + st + '/><g fill="#FFE680"><circle cx="40" cy="46" r="2"/><circle cx="54" cy="44" r="2"/><circle cx="46" cy="56" r="2"/><circle cx="60" cy="56" r="2"/><circle cx="50" cy="66" r="2"/></g>'
+  };
+  return '<svg viewBox="0 0 100 92">' + S[kind] + "</svg>";
+}
+H.mistake = (function(){
+  const TRAIN = [["apple", "яблуко", 1], ["apple2", "яблуко", 1], ["apple3", "яблуко", 1], ["banana", "банан", 0], ["lemon", "лимон", 0], ["cucumber", "огірок", 0]];
+  const TEST = [["ball", "м’яч", 1, 0], ["apple4", "яблуко", 1, 1], ["tomato", "помідор", 1, 0], ["green", "зелене яблуко", 0, 1], ["banana", "банан", 0, 0], ["strawberry", "полуниця", 1, 0]];   // [svg, name, Bit says apple?, really apple?]
+  const WHY = [["Біт бачив лише червоні яблука, а все червоне й кругле вважає яблуком", 1], ["Біт лінивий і не хотів думати", 0], ["Зелених яблук не буває", 0]];
+  let el, found = new Set(), solved = false;
+  const wrongIdx = TEST.map((t, i) => t[2] !== t[3] ? i : -1).filter(i => i >= 0);
+  return {
+    init(s){
+      el = s;
+      $("#msTrain").innerHTML = TRAIN.map(t => '<div class="ms-item">' + fruitSVG(t[0]) + "<b>" + t[1] + '</b><em class="' + (t[2] ? "yes" : "") + '">' + (t[2] ? "яблуко ✓" : "не яблуко") + "</em></div>").join("");
+      $("#msTest").innerHTML = TEST.map((t, i) => '<div class="ms-item" data-i="' + i + '">' + fruitSVG(t[0]) + "<b>" + t[1] + '</b><em class="' + (t[2] ? "yes" : "") + '">' + (t[2] ? "Біт: яблуко" : "Біт: не яблуко") + "</em></div>").join("");
+      $("#msTest").addEventListener("click", e => {
+        const c = e.target.closest(".ms-item"); if (!c || found.size === wrongIdx.length) return;
+        const i = +c.dataset.i, t = TEST[i];
+        if (t[2] === t[3]){ c.classList.add("fine"); setTimeout(() => c.classList.remove("fine"), 450); Sound.buzz(); D.say(el, "Тут я правий: " + t[1] + " — " + (t[3] ? "це яблуко." : "не яблуко.")); return; }
+        if (found.has(i)) return;
+        found.add(i); c.classList.add("found"); Sound.pop();
+        D.say(el, t[3] ? "Ой! Це ж яблуко, тільки зелене. А я сказав «ні»…" : "Ой! " + t[1][0].toUpperCase() + t[1].slice(1) + " — не яблуко, а я сказав «яблуко»…");
+        if (found.size === wrongIdx.length){
+          $("#msWhy").hidden = false;
+          $("#msOpts").innerHTML = shuffle(WHY).map(w => '<button data-r="' + w[1] + '">' + w[0] + "</button>").join("");
+          D.say(el, "Ти знайшов усі " + wrongIdx.length + " помилки! А чому я так помилявся?");
+        }
+      });
+      $("#msOpts").addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b || solved) return;
+        if (b.dataset.r !== "1"){ b.classList.add("wrong"); Sound.buzz(); setTimeout(() => b.classList.remove("wrong"), 450); return; }
+        solved = true; b.classList.add("right"); Sound.win(); happy(el);
+        $("#msRules").hidden = false; $("#msWhy").hidden = true;
+        D.say(el, "Так! Я бачив лише червоні яблука, тож усе червоне й кругле вважав яблуком. А внизу — три правила, як дружити з ШІ.");
+        stamp("mistake");
+      });
+    }
+  };
+})();
+
+/* ================= where: AI inside the iPad ================= */
+H.where = (function(){
+  const APPS = [
+    { ico: "face", t: "Обличчя", p: "Розблокування обличчям: нейромережа порівнює твоє обличчя з тим, яке запам’ятала, навіть у шапці чи окулярах." },
+    { ico: "keyboard", t: "Клавіатура", p: "Клавіатура підказує наступне слово й виправляє помилки — зовсім як Біт-балакун!" },
+    { ico: "translate", t: "Перекладач", p: "Перекладач вчився на мільйонах текстів, які люди вже переклали." },
+    { ico: "photo", t: "Фото", p: "Напиши «кіт» у пошуку фото — і iPad знайде котів. Без жодного «якщо» для кота!" },
+    { ico: "mic", t: "Голос", p: "Голосовий помічник перетворює твій голос на текст, а потім намагається зрозуміти, що ти просиш." },
+    { ico: "video", t: "Відео", p: "Рекомендації: ШІ вгадує, що тобі сподобається, за тим, що ти вже дивився." }
+  ];
+  let el, seen = new Set();
+  return {
+    init(s){
+      el = s;
+      $("#whScreen").innerHTML = APPS.map((a, i) => '<button class="wh-app" data-i="' + i + '"><span class="ic">' + Deck.ri(a.ico) + "</span>" + a.t + "</button>").join("");
+      $("#whScreen").addEventListener("click", e => {
+        const b = e.target.closest(".wh-app"); if (!b) return;
+        const i = +b.dataset.i; seen.add(i); b.classList.add("seen"); Sound.pop();
+        D.say(el, APPS[i].p);
+        if (seen.size === APPS.length){ happy(el); stamp("where"); setTimeout(() => D.say(el, "ШІ всюди! А працює він завдяки Neural Engine — частині чипа iPad для нейромереж."), 3500); }
+      });
+    }
+  };
+})();
+
+/* ================= badge ================= */
+H.badge = (function(){
+  function render(){
+    const rot = k => ((k.charCodeAt(0) * 7 + k.length * 13) % 24) - 12;
+    $("#stamps").innerHTML = D.stampKeys.map(k => '<div class="st">' + (D.hasStamp(k) ? D.stampSVG(k, rot(k)) : '<div class="empty">' + D.stampLabel(k) + "</div>") + "</div>").join("");
+    $("#ppCount").textContent = D.stampCount() + " з " + D.stampKeys.length;
+    $("#ppHint").textContent = D.stampCount() === D.stampKeys.length ? "Усі бейджі зібрано. Ти справжній знавець ШІ!" : "Порожні кружечки: де ще є бейдж.";
+    const master = ["catrule", "neuron", "doodle", "mistake"].every(k => D.hasStamp(k));   // «Знавець ШІ»
+    $("#rank").classList.toggle("off", !master);
+  }
+  return {
+    init(){
+      $("#ppDate").textContent = new Date().toLocaleDateString("uk-UA");
+      const name = $("#ppName"); name.value = store.get("name", "");
+      name.addEventListener("input", () => store.set("name", name.value));
+      armReset($("#resetBtn"), "Почати знову");
+    },
+    enter(){ render(); }
+  };
+})();
+
+D.start();
+})();
+</script>
