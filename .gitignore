@@ -5,3 +5,6 @@
 Thumbs.db
 .superpowers/
 _site/
+
+# Quick, Draw! training data (downloaded by tools/doodle/fetch.js)
+tools/doodle/data/
