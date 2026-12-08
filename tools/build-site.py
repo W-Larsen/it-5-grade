@@ -34,6 +34,8 @@ def build(out: Path) -> None:
         dest = out / page.name
         dest.mkdir(parents=True, exist_ok=True)
         (dest / "index.html").write_bytes(HEAD.encode("utf-8") + src.read_bytes())
+        if (page / "assets").is_dir():   # downloadable files of a lesson (e.g. Scratch projects)
+            shutil.copytree(page / "assets", dest / "assets")
 
 
 if __name__ == "__main__":

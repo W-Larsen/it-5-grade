@@ -1,0 +1,952 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Біт виходить на сцену</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="../shared/deck/deck.css">
+<style>
+/* Lesson 6 — colours and slide-specific bits; the chassis (stage, route, drawer, stamps) is shared/deck/deck.css. */
+:root{
+  --scr:#855CD6; --scr-deep:#6E45BF;
+  --sb-mo:#4C97FF; --sb-mo-d:#3373CC;
+  --sb-lo:#9966FF; --sb-lo-d:#774DCB;
+  --sb-ev:#FFBF00; --sb-ev-d:#CC9900;
+  --sb-co:#FFAB19; --sb-co-d:#CF8B17;
+  --coord:#0B8FB0; --event:#E8590C; --bridge:#2BAA6B; --mission:#E5487B;
+}
+
+/* ---------- back (cover) ---------- */
+.q-card .front h3{font-size:24px;line-height:1.2}
+.q-card .front .big-ico{width:96px;height:96px}
+.q-card .front .big-ico svg{width:52px;height:52px}
+.q-card .back p{font-size:20px}
+.q-card .back p b{color:var(--scr)}
+.back-bottom{display:flex;align-items:center;gap:22px;background:var(--ink);color:#fff;border-radius:22px;padding:14px 24px;font:800 20px/1.35 var(--f-body)}
+.back-bottom .bit-slot{width:70px;flex:none}
+.back-bottom .btn{margin-left:auto;flex:none}
+.reset-link{position:absolute;right:28px;top:16px;z-index:5}
+
+/* ---------- theatre curtains backdrop ---------- */
+.curtain::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%23C9D5EC' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M20 30l8 -14 8 14z M120 120l8 -14 8 14z'/><circle cx='120' cy='36' r='7'/><circle cx='34' cy='122' r='5'/><path d='M70 70h14M77 63v14'/></svg>")}
+.curtain > *{position:relative}
+
+/* ---------- Scratch-like blocks (our drawing, Scratch colours and words) ---------- */
+.sbs{display:flex;flex-direction:column;align-items:flex-start;width:max-content;transition:filter .2s}
+.sbs.run{filter:drop-shadow(0 0 2px #FFF200) drop-shadow(0 0 4px #FFE600) drop-shadow(0 0 2px #FFE600)}
+.sb{position:relative;display:flex;align-items:center;gap:6px;width:max-content;min-height:36px;padding:5px 10px;border-radius:5px;color:#fff;
+  font:800 14px/1 var(--f-body);white-space:nowrap;background:var(--sbc);border:1.5px solid var(--sbd);margin-top:-1.5px}
+.sb::after{content:"";position:absolute;left:12px;bottom:-7px;width:22px;height:7px;background:var(--sbc);border:1.5px solid var(--sbd);border-top:0;border-radius:0 0 5px 5px;z-index:1}
+.sb.end::after{display:none}
+.sb.hat{border-radius:20px 20px 5px 5px / 16px 16px 5px 5px;padding-top:14px;min-width:118px;margin-top:0}
+.sb.k-mo{--sbc:var(--sb-mo);--sbd:var(--sb-mo-d)}
+.sb.k-lo{--sbc:var(--sb-lo);--sbd:var(--sb-lo-d)}
+.sb.k-ev{--sbc:var(--sb-ev);--sbd:var(--sb-ev-d)}
+.sb.k-co{--sbc:var(--sb-co);--sbd:var(--sb-co-d)}
+.sb .in{display:inline-block;min-width:24px;text-align:center;background:#fff;color:#575E75;border:1px solid rgba(0,0,0,.15);border-radius:999px;padding:4px 8px;font:700 13px/1 var(--f-body)}
+.sb .dd{display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.14);border:1px solid rgba(0,0,0,.18);border-radius:6px;padding:4px 7px;font:800 13px/1 var(--f-body)}
+.sb .dd::after{content:"";border:4px solid transparent;border-top:5px solid currentColor;margin-top:4px}
+.sb .bool{display:inline-block;width:34px;height:20px;background:rgba(0,0,0,.16);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.sb svg{width:18px;height:18px;flex:none}
+.sbc{display:flex;flex-direction:column;width:max-content}
+.sbc .mouth{display:flex;flex-direction:column;align-items:flex-start;min-height:24px;padding:3px 0 6px 14px;border-left:14px solid var(--sbc);margin-left:0;position:relative}
+.sbc .mouth::before{content:"";position:absolute;left:-15.5px;top:-2px;bottom:-2px;width:1.5px;background:var(--sbd)}
+.sbc .foot{width:120px;height:18px;background:var(--sbc);border:1.5px solid var(--sbd);border-radius:0 0 5px 5px;margin-top:-1.5px}
+.sbc.k-co{--sbc:var(--sb-co);--sbd:var(--sb-co-d)}
+.sbc .sb.top{border-bottom-left-radius:0}
+
+/* ---------- mini stage (480×360 units) ---------- */
+.mst{position:relative;overflow:hidden;background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);touch-action:none}
+.mst > svg.bd{position:absolute;inset:0;width:100%;height:100%}
+.spr{position:absolute;display:block;cursor:pointer;transition:left .25s cubic-bezier(.3,1.2,.5,1),top .25s cubic-bezier(.3,1.2,.5,1)}
+.spr svg{display:block;width:100%;height:100%;overflow:visible}
+.spr.pop{animation:sprPop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes sprPop{40%{transform:scale(1.18)}}
+.say-b{position:absolute;background:#fff;border:2px solid #C8CCD8;border-radius:16px;padding:7px 12px;font:800 15px/1.2 var(--f-body);color:#575E75;white-space:nowrap;pointer-events:none;transform:translate(-10%,-100%);opacity:0;transition:opacity .15s}
+.say-b.on{opacity:1}
+.say-b::after{content:"";position:absolute;left:18px;bottom:-8px;width:12px;height:12px;background:#fff;border-right:2px solid #C8CCD8;border-bottom:2px solid #C8CCD8;transform:rotate(45deg)}
+.tag{position:absolute;z-index:3;font:900 12px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;background:var(--sun);border:2px solid var(--ink);border-radius:999px;padding:5px 9px;box-shadow:0 2px 0 var(--ink);opacity:0;transform:scale(.6);transition:opacity .3s,transform .4s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+.tag.on{opacity:1;transform:none}
+
+.goals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;align-self:stretch}
+.goals li{font:800 16px/1.25 var(--f-body);background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:7px 12px;box-shadow:0 3px 0 var(--ink)}
+.goals li.done{background:#8EE6B0}
+.goals li.done::after{content:" ✓"}
+
+/* ---------- stage: theatre ---------- */
+.th-scene{padding:20px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(#F4EEFF,#EAE2FF)}
+.th-scene .mst{width:552px;height:414px;align-self:center}
+.th-row{display:flex;align-items:center;gap:10px}
+.th-row > b{flex:none;width:84px;font:900 12px/1.1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.thumb{width:82px;height:62px;border:3px solid var(--ink);border-radius:10px;padding:0;overflow:hidden;background:#fff;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.thumb svg{display:block;width:100%;height:100%}
+.thumb[aria-pressed="true"]{outline:4px solid var(--scr);outline-offset:2px}
+.addspr{height:62px;border:3px dashed var(--ink-soft);border-radius:10px;background:#fff;cursor:pointer;display:flex;align-items:center;gap:6px;padding:0 10px;font:800 15px/1 var(--f-body)}
+.addspr svg{width:40px;height:40px}
+.addspr[disabled]{border-style:solid;border-color:var(--ink);background:#E6DDFF;cursor:default}
+
+/* ---------- coordinates ---------- */
+.co-scene{padding:18px 22px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(#E8F7FB,#DDF0F6)}
+.co-scene .mst{width:556px;height:417px;align-self:center}
+.co-grid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.co-bit{cursor:grab;transition:none}
+.co-bit.anim{transition:left .2s,top .2s}
+.co-bit:active{cursor:grabbing}
+.co-target{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border:3px dashed var(--ink);border-radius:50%;display:grid;place-items:center;background:rgba(255,201,60,.35);pointer-events:none}
+.co-target span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;white-space:nowrap;font:800 13px/1 var(--f-mono);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:3px 6px}
+.co-target.hit{background:rgba(46,196,109,.5)}
+.co-info{display:flex;align-items:center;gap:14px;justify-content:center;font:800 16px/1 var(--f-body);color:#575E75}
+.co-info .box{display:inline-flex;align-items:center;gap:8px}
+.co-info .box b{min-width:70px;text-align:center;background:#fff;border:2px solid #C8CCD8;border-radius:999px;padding:8px 10px;font:800 18px/1 var(--f-mono);color:var(--ink)}
+.co-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.co-btns .sb{cursor:pointer;margin:0;transition:transform .08s}
+.co-btns .sb::after{display:none}
+.co-btns .sb:active{transform:translateY(2px)}
+
+/* ---------- events ---------- */
+.ev-scene{padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;background:linear-gradient(#FFF6E6,#FFEBD2)}
+.ev-top{display:flex;gap:14px;align-items:stretch}
+.ev-top .mst{width:400px;height:300px;flex:none}
+.ev-ctl{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
+.flagbtn{width:120px;height:70px;border:3px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--ink);cursor:pointer;display:grid;place-items:center}
+.flagbtn svg{width:44px;height:44px}
+.flagbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.keys{display:flex;gap:8px}
+.key{width:56px;height:56px;border:3px solid var(--ink);border-radius:12px;background:#F3F4F8;box-shadow:0 4px 0 var(--ink);font:900 26px/1 var(--f-body);cursor:pointer;touch-action:manipulation}
+.key.down,.key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink);background:#FFE680}
+.ev-ctl small{font:800 12px/1.2 var(--f-body);color:var(--ink-soft);text-align:center;letter-spacing:.04em}
+.ev-code{display:grid;grid-template-columns:max-content max-content;justify-content:space-between;gap:12px 8px;background:#F9F9FB;border:3px solid var(--ink);border-radius:16px;padding:12px 10px;background-image:radial-gradient(#D9DCE6 1px,transparent 1px);background-size:16px 16px}
+.ev-code .sb{font-size:11px;min-height:29px;padding:4px 6px;gap:4px}
+.ev-code .sb.hat{padding-top:12px;min-width:100px}
+.ev-code .sb .in,.ev-code .sb .dd{font-size:10.5px;padding:3px 5px}
+.ev-code .sb svg{width:15px;height:15px}
+
+
+/* ---------- bridge ---------- */
+.br-wrap{display:grid;grid-template-columns:1fr 70px 1fr;gap:0;align-items:start}
+.br-col{display:flex;flex-direction:column;gap:10px}
+.br-col h3{font:900 13px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 2px}
+.br-mid{align-self:center;text-align:center;font:800 34px/1 var(--f-display);color:var(--ink-soft)}
+.br-card{min-height:74px;border:3px solid var(--ink);border-radius:18px;background:var(--paper);box-shadow:0 5px 0 var(--ink);padding:8px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;transition:background .2s}
+.br-card.code{background:#1B2040;color:#EAF0FF;font:700 17px/1.3 var(--f-mono);white-space:pre}
+.br-card.sel{outline:5px solid var(--sun);outline-offset:2px}
+.br-card.ok{border-color:var(--pc);box-shadow:0 5px 0 var(--pc);cursor:default}
+.br-card.code.ok{background:#1B2040}
+.br-card .pin{margin-left:auto;flex:none;width:32px;height:32px;border-radius:50%;border:3px solid var(--ink);background:var(--pc,#E3E8F3);color:#fff;display:grid;place-items:center;font:900 16px/1 var(--f-display);opacity:0;transition:opacity .2s}
+.br-card.ok .pin{opacity:1}
+.br-card.bad{animation:shake .45s}
+.br-card .sb::after{display:none}
+.br-bottom{display:flex;align-items:center;gap:18px;background:var(--ink);color:#fff;border-radius:22px;padding:12px 22px;font:800 19px/1.35 var(--f-body)}
+.br-bottom .bit-slot{width:62px;flex:none}
+
+/* ---------- scratch window map ---------- */
+.sc-scene{padding:18px;display:flex;flex-direction:column;justify-content:center;gap:16px;background:linear-gradient(#F2EEFF,#E6DEFF)}
+.sc-q{background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:12px 16px;font:800 21px/1.3 var(--f-display);display:flex;align-items:center;gap:12px;min-height:72px}
+.sc-q small{display:block;font:800 12px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px}
+.sc-map{width:100%;height:auto;display:block;border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);background:#fff;touch-action:manipulation}
+.sc-map .zone{fill:rgba(255,255,255,0);stroke:none;cursor:pointer;transition:fill .2s}
+.sc-map .zone:hover{fill:rgba(255,201,60,.18)}
+.sc-map .zone.found{fill:rgba(46,196,109,.28);stroke:#0A7A3C;stroke-width:3}
+.sc-map .zone.wrong{fill:rgba(229,72,77,.3)}
+.sc-map .zl{font:900 13px/1 Nunito,sans-serif;fill:#0A7A3C;opacity:0;pointer-events:none;transition:opacity .3s}
+.sc-map .zl.on{opacity:1}
+.facts{display:flex;flex-direction:column;gap:8px;align-self:stretch}
+.facts .chip{font-size:15px}
+
+/* ---------- mission ---------- */
+.ms-head{display:flex;align-items:center;gap:16px}
+.ms-head h2{font-size:36px;white-space:nowrap}
+.ms-dl{margin-left:auto;display:flex;gap:10px;align-items:center}
+.ms-dl a{text-decoration:none;white-space:nowrap}
+.ms-zero{display:flex;align-items:center;gap:10px;font:800 16px/1.35 var(--f-body);color:var(--ink-soft)}
+.ms-zero b{color:var(--ink)}
+.ms-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ms-card{position:relative;background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;transition:background .25s}
+.ms-card.done{background:#E2F8EA}
+.ms-card.bonus{background:#FFF6D6}
+.ms-card.bonus.done{background:#E2F8EA}
+.ms-card h3{font-size:18px;display:flex;align-items:center;gap:10px;padding-right:96px;min-height:36px}
+.ms-card h3 .n{flex:none;width:32px;height:32px;border-radius:50%;border:3px solid var(--ink);background:var(--mission);color:#fff;display:grid;place-items:center;font:800 15px/1 var(--f-display)}
+.ms-card.bonus h3 .n{background:var(--sun-deep)}
+.ms-card .hint{font-size:14px}
+.ms-card .blocks{flex:1;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.ms-card .sb{font-size:12.5px;min-height:31px;padding:4px 8px;gap:5px}
+.ms-card .sb.hat{padding-top:12px;min-width:100px}
+.ms-card .sb .in,.ms-card .sb .dd{font-size:11.5px;padding:3px 6px}
+.ms-card .sb svg{width:15px;height:15px}
+.ms-done{position:absolute;right:12px;top:10px;font:800 15px/1 var(--f-body);background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:9px 14px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.ms-card.done .ms-done{background:var(--good);color:#fff}
+.ms-path{font:800 15px/1.5 var(--f-body)}
+.ms-path span{display:inline-block;background:var(--scr);color:#fff;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;margin:2px 0}
+.ms-bottom{display:flex;align-items:center;gap:14px}
+.ms-bottom .bit-slot{width:64px;flex:none}
+.ms-bottom .bubble{max-width:none;flex:1}
+
+/* ---------- recap / badge ---------- */
+.rules3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rule{background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.rule .num{width:38px;height:38px;border-radius:50%;background:var(--rc);border:3px solid var(--ink);color:#fff;display:grid;place-items:center;font:800 18px/1 var(--f-display)}
+.rule b{font:800 20px/1.25 var(--f-display);letter-spacing:-.01em}
+.rule span{font:700 17px/1.4 var(--f-body);color:var(--ink-soft)}
+.sites-h{margin:4px 0 0;font:900 13px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.sites{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.site{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.site:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.site b{font:800 17px/1.2 var(--f-body)}
+.site small{font:700 14px/1.3 var(--f-body);color:var(--ink-soft)}
+.site em{align-self:flex-start;font:800 11px/1 var(--f-body);font-style:normal;letter-spacing:.08em;text-transform:uppercase;background:var(--sun);border:2px solid var(--ink);border-radius:999px;padding:4px 8px;margin-top:2px}
+.teaser{display:flex;align-items:center;gap:18px;background:var(--scr);color:#fff;border:3px solid var(--ink);border-radius:22px;padding:12px 22px;font:800 19px/1.35 var(--f-body);box-shadow:0 5px 0 var(--ink)}
+.teaser .bit-slot{width:58px;flex:none}
+.stamps{grid-template-columns:repeat(4,1fr)}
+.rank{align-self:center;font:800 14px/1 var(--f-display);letter-spacing:-.01em;background:var(--scr);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 16px;box-shadow:0 3px 0 var(--ink)}
+.rank.off{background:#E3E8F3;color:var(--ink-soft)}
+</style>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <a class="home-link" href="../" aria-label="Усі уроки">←<span>Усі уроки</span></a>
+    <button class="brand" id="brandBtn" aria-label="На початок"><span class="brand-bit" data-bit></span><span>Біт виходить на сцену</span></button>
+    <nav class="route" id="route" aria-label="Маршрут уроку"><div class="route-fill" id="routeFill"></div></nav>
+  </header>
+
+  <main class="viewport" id="viewport">
+    <div class="deck" id="deck">
+
+      <!-- 0 · BACK -->
+      <section class="slide stack" data-key="back" data-title="Повтор" data-ico="back" style="--c:var(--bit)">
+        <button class="btn small ghost reset-link" id="resetTop" hidden data-noswipe>↺ Скинути прогрес</button>
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="back"></span>Урок 6 · Біт виходить на сцену</span>
+          <h2>Біт повернувся!</h2>
+        </div>
+        <div class="cards3" data-noswipe>
+          <button class="fcard q-card" style="--fc:#E6DDFF"><div class="tile-in">
+            <div class="face front"><span class="big-ico" data-ri="brain"></span><h3>Як вчиться штучний інтелект?</h3><small>торкнись</small></div>
+            <div class="face back"><p>На <b>прикладах</b>. Йому показують тисячі малюнків, і він сам підкручує ваги.</p></div>
+          </div></button>
+          <button class="fcard q-card" style="--fc:#FFE9A8"><div class="tile-in">
+            <div class="face front"><span class="big-ico" data-ri="question"></span><h3>ШІ знає відповідь чи вгадує?</h3><small>торкнись</small></div>
+            <div class="face back"><p><b>Вгадує.</b> Тому може помилятися, і його відповіді треба перевіряти.</p></div>
+          </div></button>
+          <button class="fcard q-card" style="--fc:#C8F2D9"><div class="tile-in">
+            <div class="face front"><span class="big-ico" data-ri="list"></span><h3>Що ми вже вміємо в грі Біта?</h3><small>торкнись</small></div>
+            <div class="face back"><p><b>Послідовність</b>, <b>цикл</b> і <b>умову</b>. Це три цеглинки будь-якої програми.</p></div>
+          </div></button>
+        </div>
+        <div class="back-bottom"><span class="bit-slot" data-bit></span><span>Досі Біт мандрував <b>усередині</b> комп’ютера. Сьогодні він вийде на сцену і стане героєм справжньої програми.</span><button class="btn big" data-next data-noswipe>Почнемо →</button></div>
+      </section>
+
+      <!-- 1 · STAGE -->
+      <section class="slide curtain" data-key="stage" data-title="Сцена" data-ico="theater" style="--c:var(--scr)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="theater"></span>Як влаштована гра</span>
+          <h2>Гра — це театр</h2>
+          <p class="lead">У кожній грі є <b>сцена</b>, на ній грають актори — <b>спрайти</b>. У спрайта є костюми — <b>образи</b>, а позаду сцени висить декорація — <b>тло</b>.</p>
+          <ul class="goals" id="thGoals"><li>Зміни тло</li><li>Торкнись Біта: він змінить образ</li><li>Додай на сцену ще спрайт</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="thBubble">Це моя сцена! Спробуй інше тло.</div></div>
+          <div class="memo"><small>Запам’ятай</small><b>Сцена — де все відбувається. Спрайт — актор. Образ — його костюм. Тло — декорація.</b></div>
+        </div>
+        <div class="scene th-scene" data-noswipe>
+          <div class="mst" id="thStage"><span class="tag" id="thTagBd" style="left:14px;bottom:14px">тло</span><span class="tag" id="thTagSp" style="right:14px;top:14px">спрайт</span><span class="tag" id="thTagCo" style="left:14px;top:14px">образ</span></div>
+          <div class="th-row"><b>Тло</b><span id="thBds" class="row"></span></div>
+          <div class="th-row"><b>Спрайти</b><span id="thSprs" class="row"></span></div>
+        </div>
+        <template class="theory"><h2>Чому «спрайт»?</h2>
+<p>Англійське <b>sprite</b> означає «ельф, дух». Так майже 50 років тому назвали маленькі картинки, які «літають» поверх екрана в іграх, не стираючи тло. Комп’ютер малює тло один раз, а спрайти рухає окремо — так швидше.</p>
+<p>У кожного спрайта є <b>образи</b>: кілька малюнків одного героя. Якщо швидко міняти образи, герой «оживає», як у мультику.</p>
+<div class="fun"><b>Мультик з картинок</b>У мультфільмі 24 малюнки на секунду. В іграх екран оновлюється 60 разів на секунду і частіше: щоразу комп’ютер знову малює тло й усі спрайти.</div></template>
+      </section>
+
+      <!-- 2 · COORDS -->
+      <section class="slide curtain" data-key="coords" data-title="Координати" data-ico="target" style="--c:var(--coord)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="target"></span>Де стоїть Біт?</span>
+          <h2>Два числа: x і y</h2>
+          <p class="lead">Будь-яке місце на сцені описують два числа. <b>x</b> — наскільки вправо або вліво, <b>y</b> — наскільки вгору або вниз. Тягни Біта пальцем або тисни блоки.</p>
+          <ul class="goals" id="coGoals"><li>Постав Біта в центр: x = 0, y = 0</li><li>Доведи Біта до зірки</li><li>Без підказки: x = −100, y = 50</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="coBubble">Я десь у куточку. Перетягни мене в самий центр!</div></div>
+          <div class="memo"><small>Запам’ятай</small><b>x — вліво-вправо, y — вниз-вгору. Центр сцени: x = 0, y = 0.</b></div>
+        </div>
+        <div class="scene co-scene" data-noswipe>
+          <div class="mst" id="coStage"><svg class="co-grid" id="coGrid" viewBox="0 0 480 360" aria-hidden="true"></svg></div>
+          <div class="co-info"><span>Біт:</span><span class="box">↔ x <b id="coX">0</b></span><span class="box">↕ y <b id="coY">0</b></span></div>
+          <div class="co-btns" id="coBtns"></div>
+        </div>
+        <template class="theory"><h2>Хто придумав координати?</h2>
+<p>Французький учений <b>Рене Декарт</b> описав їх у книжці 1637 року, майже 400 років тому. Є легенда, що він лежав, дивився на муху на стелі й думав, як одним рядком сказати, де вона сидить. Відповідь: два числа.</p>
+<h3>Сцена Scratch</h3>
+<p>Сцена Scratch має ширину <b>480</b> і висоту <b>360</b> кроків. x іде від −240 (лівий край) до 240 (правий край), y — від −180 (низ) до 180 (верх). Центр — <code>x: 0, y: 0</code>.</p>
+<div class="fun"><b>Координати всюди</b>Шахи (е2–е4), «Морський бій» (Б-5), карта в телефоні, курсор миші й кожен піксель екрана — усе це координати.</div></template>
+      </section>
+
+      <!-- 3 · EVENTS -->
+      <section class="slide curtain" data-key="events" data-title="Події" data-ico="flag" style="--c:var(--event)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="flag"></span>Події</span>
+          <h2>Коли… тоді…</h2>
+          <p class="lead">Жовті блоки — це <b>події</b>. Кожен скрипт чекає своєї події: натиснули прапорець, клавішу чи клацнули по спрайту. Тоді він виконує свої блоки згори вниз.</p>
+          <ul class="goals" id="evGoals"><li>Натисни зелений прапорець</li><li>Поведи Біта стрілками ← і →</li><li>Торкнись Біта</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="evBubble">Дивись, який скрипт засвітиться!</div></div>
+          <div class="memo"><small>Запам’ятай</small><b>Подія — це «коли щось сталося». Скрипт чекає свою подію і тоді працює.</b></div>
+        </div>
+        <div class="scene ev-scene" data-noswipe>
+          <div class="ev-top">
+            <div class="mst" id="evStage"></div>
+            <div class="ev-ctl">
+              <button class="flagbtn" id="evFlag" aria-label="Зелений прапорець"></button>
+              <div class="keys"><button class="key" id="evL" aria-label="Стрілка ліворуч">←</button><button class="key" id="evR" aria-label="Стрілка праворуч">→</button></div>
+              <small>або стрілки<br>на клавіатурі</small>
+            </div>
+          </div>
+          <div class="ev-code" id="evCode"></div>
+        </div>
+        <template class="theory"><h2>Як комп’ютер помічає подію?</h2>
+<p>Клавіатура, мишка й екран-дотик постійно надсилають процесору сигнали: «натиснуто клавішу →», «торкнулися тут». Програма весь час крутиться в циклі й перевіряє: <b>чи сталося щось нове?</b> Якщо так — запускає скрипт, що чекав саме цієї події.</p>
+<p>Це ті самі <b>цикл</b> і <b>умова</b> з уроків 3 і 4:</p>
+<p><code>завжди { якщо (натиснуто →) { … } }</code></p>
+<div class="fun"><b>Тут і зараз</b>Цей сайт теж працює на подіях. Кнопка «Далі» чекає подію «натиснуто», а слайди гортаються на подію «свайп».</div></template>
+      </section>
+
+      <!-- 4 · BRIDGE -->
+      <section class="slide stack curtain" data-key="bridge" data-title="Ти вже вмієш" data-ico="puzzle" style="--c:var(--bridge);gap:14px">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="puzzle"></span>Гра Біта → Scratch</span>
+          <h2>Ти вже це вмієш!</h2>
+          <p class="lead">Ліворуч — команди з нашої гри, праворуч — блоки Scratch. <b>Торкнись команди, а потім блоку, що робить те саме.</b></p>
+        </div>
+        <div class="br-wrap" data-noswipe>
+          <div class="br-col" id="brLeft"><h3>Гра «Біт-програміст»</h3></div>
+          <div class="br-mid">⇄</div>
+          <div class="br-col" id="brRight"><h3>Scratch</h3></div>
+        </div>
+        <div class="br-bottom"><span class="bit-slot" data-bit></span><span id="brMsg">Знайди всі чотири пари.</span></div>
+        <template class="theory"><h2>Блоки чи текст?</h2>
+<p>У нашій грі ти бачив код текстом: <code>повтори(4) { вперед() }</code>. У Scratch той самий код зібраний з <b>блоків-пазлів</b>. Блок не вставиться туди, де йому не місце, тож помилитися з дужками неможливо.</p>
+<p>Дорослі програмісти пишуть текстом (Python, JavaScript), але ідеї ті самі: <b>послідовність</b>, <b>цикл</b>, <b>умова</b>. Хто вивчив їх у блоках, той легко перейде на текст.</p>
+<div class="fun"><b>Чому «крок 10»?</b>У нашій грі «вперед» — це одна плитка. У Scratch «перемістити на 10 кроків» — це 10 маленьких точок екрана. Число можна міняти!</div></template>
+      </section>
+
+      <!-- 5 · SCRATCH -->
+      <section class="slide curtain" data-key="scratch" data-title="Scratch" data-ico="blocks" style="--c:var(--scr)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="blocks"></span>Знайомся</span>
+          <h2>Це Scratch</h2>
+          <div class="facts">
+            <span class="chip fact">Його зробили в університеті MIT (США) у 2007 році для дітей</span>
+            <span class="chip fact">Безкоштовний і має понад 70 мов, українську теж</span>
+            <span class="chip fact">«Scratch» — так ді-джей крутить платівку і складає з шматочків нову музику</span>
+          </div>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="scBubble">Ось як виглядає вікно Scratch. Знайдеш, де що?</div></div>
+        </div>
+        <div class="scene sc-scene" data-noswipe>
+          <div class="sc-q" id="scQ"></div>
+          <svg class="sc-map" id="scMap" viewBox="0 0 560 400" role="img" aria-label="Схема вікна Scratch"></svg>
+        </div>
+        <template class="theory"><h2>Звідки взявся Scratch?</h2>
+<p>Scratch створила група «Довічний дитячий садок» у Массачусетському технологічному інституті (MIT) під керівництвом <b>Мітчела Резніка</b>. Ідея проста: діти вчаться найкраще, коли <b>роблять</b> щось своє — гру, мультик, історію.</p>
+<p>Перша версія вийшла у <b>2007</b> році, нинішня, Scratch 3, — у 2019. Він працює в браузері й як програма для комп’ютера, без інтернету.</p>
+<div class="fun"><b>Ремікс</b>Ді-джеї «скретчать» платівки, щоб змішати шматочки музики в нову. У Scratch так само можна взяти чужий проєкт і зробити з нього свій — це називається ремікс.</div></template>
+      </section>
+
+      <!-- 6 · MISSION -->
+      <section class="slide stack curtain" data-key="mission" data-title="Місія" data-ico="rocket" style="--c:var(--mission);gap:16px;padding-top:36px;padding-bottom:30px">
+        <div class="ms-head">
+          <div class="copy" style="gap:10px;flex:none"><span class="kicker"><span class="k-ico" data-ri="rocket"></span>Практика в Scratch</span><h2>Місія: оживи Біта</h2></div>
+          <div class="ms-dl" data-noswipe>
+            <a class="btn small" href="assets/bit-start.sb3" download>⬇ Проєкт з Бітом</a>
+            <a class="btn small ghost" href="assets/bit-ready.sb3" download title="Для вчителя">Готове рішення</a>
+          </div>
+        </div>
+        <div class="ms-zero"><span class="chip">0</span><span>Вчитель відкриває <b>Scratch</b> і проєкт з Бітом: <b>Файл → Load from your computer</b>. Блоки шукай за кольором: <b style="color:#CC9900">Події</b>, <b style="color:#3373CC">Рух</b>, <b style="color:#774DCB">Вигляд</b>.</span></div>
+        <div class="ms-grid" id="msGrid" data-noswipe></div>
+        <div class="ms-bottom"><span class="bit-slot" data-bit></span><div class="bubble" id="msBubble">Склади скрипт у Scratch і натисни «Готово» на картці.</div></div>
+        <template class="theory"><h2>Підказки до Scratch</h2>
+<ul>
+<li><b>Тягни</b> блок з палітри в область коду. Блоки «прилипають» один до одного, коли підносиш близько.</li>
+<li>Щоб <b>прибрати</b> блок, перетягни його назад у палітру.</li>
+<li>Число в білому овалі можна <b>змінити</b>: клацни і надрукуй нове.</li>
+<li>Щоб <b>скопіювати</b> скрипт, клацни правою кнопкою на жовтому блоці → «Дублювати».</li>
+<li><b>Зелений прапорець</b> запускає, <b>червоний восьмикутник</b> зупиняє все.</li>
+</ul>
+<div class="fun"><b>Збережи!</b>Файл → «Вивантажити на ваш комп’ютер». Так проєкт збережеться файлом, і наступного разу ти продовжиш з того самого місця.</div></template>
+      </section>
+
+      <!-- 7 · RECAP -->
+      <section class="slide stack" data-key="recap" data-title="Запам’ятай" data-ico="star" style="--c:var(--sun-deep)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="star"></span>Запам’ятай</span>
+          <h2>Три правила сцени</h2>
+        </div>
+        <div class="rules3">
+          <div class="rule" style="--rc:var(--scr)"><span class="num">1</span><b>Сцена і спрайти</b><span>Спрайти — актори на сцені. Образи — їхні костюми, тло — декорація.</span></div>
+          <div class="rule" style="--rc:var(--coord)"><span class="num">2</span><b>Координати</b><span>x — вліво-вправо, y — вниз-вгору. Центр сцени: 0 і 0.</span></div>
+          <div class="rule" style="--rc:var(--event)"><span class="num">3</span><b>Події</b><span>«Коли щось сталося…» Скрипт чекає свою подію і тоді виконує блоки згори вниз.</span></div>
+        </div>
+        <div class="teaser"><span class="bit-slot" data-bit></span><span>Наступного разу ти зробиш у Scratch <b>свою першу гру</b>, з рахунком і перемогою!</span></div>
+        <div class="sites-h">Цікаві сайти: дослідити вдома або з дорослими</div>
+        <div class="sites" data-noswipe>
+          <a class="site" href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener"><b>Scratch онлайн</b><small>Редактор просто в браузері, без реєстрації</small><em>з дорослими</em></a>
+          <a class="site" href="https://scratch.mit.edu/download" target="_blank" rel="noopener"><b>Scratch для комп’ютера</b><small>Програма для Mac і Windows, працює без інтернету</small><em>встановлюють дорослі</em></a>
+          <a class="site" href="https://scratch.mit.edu/ideas" target="_blank" rel="noopener"><b>Ідеї Scratch</b><small>Покрокові посібники: анімація, гра, історія</small><em>англійською</em></a>
+        </div>
+      </section>
+
+      <!-- 8 · BADGE -->
+      <section class="slide stack" data-key="badge" data-title="Посвідчення" data-ico="passport" style="--c:var(--bit)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="passport"></span>Фініш</span>
+          <h2>Твоє посвідчення</h2>
+        </div>
+        <div class="book2" data-noswipe>
+          <div class="pp-left">
+            <h3>Посвідчення програміста</h3>
+            <div class="pp-photo" data-bit></div>
+            <div class="rank off" id="rank">Режисер сцени</div>
+            <div class="pp-field"><label for="ppName">Ім’я програміста</label><input id="ppName" type="text" maxlength="24" placeholder="Напиши своє ім’я"></div>
+            <div class="pp-field"><small>Дата</small><b id="ppDate"></b></div>
+          </div>
+          <div class="pp-right">
+            <div class="pp-right-head"><b>Бейджі уроку</b><span id="ppCount"></span></div>
+            <div class="stamps" id="stamps"></div>
+            <div class="pp-actions"><span class="hint" id="ppHint"></span><button class="btn small ghost" id="resetBtn">Почати знову</button></div>
+          </div>
+        </div>
+        <template class="theory"><h2>Словничок програміста</h2>
+<dl>
+<dt>Scratch</dt><dd>Мова програмування з блоків-пазлів. Її зробили для дітей у MIT.</dd>
+<dt>Сцена</dt><dd>Місце, де відбувається гра чи мультик.</dd>
+<dt>Спрайт</dt><dd>Герой або предмет на сцені: актор, який виконує скрипти.</dd>
+<dt>Образ</dt><dd>Один з малюнків спрайта, його «костюм».</dd>
+<dt>Тло</dt><dd>Малюнок позаду сцени, декорація.</dd>
+<dt>Координати</dt><dd>Два числа, x і y, що кажуть, де стоїть спрайт.</dd>
+<dt>Подія</dt><dd>Те, що сталося: натиснули прапорець, клавішу, клацнули по спрайту.</dd>
+<dt>Скрипт</dt><dd>Стос блоків, що починається з події.</dd>
+</dl></template>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="bottombar">
+    <button class="nav-btn" id="prevBtn">← Назад</button>
+    <div class="where"><span id="whereNum">1 / 9</span><b id="whereTitle">Повтор</b></div>
+    <div class="tools">
+      <button class="tool" id="homeBtn" aria-label="На початок"><span data-ri="home"></span><span class="tl">Початок</span></button>
+      <button class="tool" id="soundBtn" aria-label="Звук"></button>
+      <button class="tool" id="passBtn" aria-label="Посвідчення"><span data-ri="passport"></span><span class="tl">Посвідчення</span><span class="count" id="passCount">0/7</span></button>
+      <button class="tool" id="fsBtn" aria-label="Повний екран"><span data-ri="full"></span></button>
+    </div>
+    <button class="nav-btn next" id="nextBtn">Далі →</button>
+  </footer>
+
+  <div class="th-backdrop" id="thBack"></div>
+  <aside class="th-drawer" id="thDrawer" role="dialog" aria-modal="true" aria-label="Детальніше" aria-hidden="true">
+    <div class="th-head"><span class="th-label"><span data-ri="book"></span>Для допитливих</span><button class="th-close" id="thClose" aria-label="Закрити">✕</button></div>
+    <div class="th-body" id="thBody"></div>
+  </aside>
+  <div class="stampfx" id="stampFx" aria-live="polite"></div>
+</div>
+
+<script src="../shared/deck/deck.js"></script>
+<script>
+(function(){
+"use strict";
+const { $, $$, clamp, wait } = Deck;
+
+Object.assign(Deck.RI, {
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+  brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2.5 2.5 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
+  theater: '<path d="M3 3h18"/><path d="M4 3c0 7 2 12 6 15M20 3c0 7-2 12-6 15"/><path d="M8 21h8"/><path d="M12 9v3"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4c4-2 6 2 10 0s4 0 4 0v9s-1-1-4 0-6-2-10 0"/>',
+  puzzle: '<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/>',
+  blocks: '<rect x="3" y="4" width="12" height="6" rx="1.5"/><rect x="6" y="11" width="15" height="6" rx="1.5"/><path d="M6 4v-.5M9 4v-.5"/>',
+  rocket: '<path d="M12 3c3 2 5 6 4 11h-8C7 9 9 5 12 3z"/><path d="M8 14l-3 3 3 1M16 14l3 3-3 1"/><path d="M10.5 18.5L12 21l1.5-2.5"/><circle cx="12" cy="9" r="1.6"/>'
+});
+
+const D = Deck.create({
+  prefix: "bit-scratch:",
+  passport: "badge",
+  stamps: {
+    back:     { label: "ПОВТОР",     c: "#E2632A", ico: "back" },
+    stage:    { label: "СЦЕНА",      c: "#6E45BF", ico: "theater" },
+    coords:   { label: "X І Y",      c: "#0B8FB0", ico: "target" },
+    events:   { label: "ПОДІЇ",      c: "#E8590C", ico: "flag" },
+    bridge:   { label: "ПАЗЛИ",      c: "#1E8F55", ico: "puzzle" },
+    scratch:  { label: "SCRATCH",    c: "#855CD6", ico: "blocks" },
+    mission:  { label: "МІСІЯ",      c: "#E5487B", ico: "rocket" }
+  }
+});
+const { H, Sound, store, stamp, happy, say } = D;
+
+/* Clears stamps and name; both reset buttons ask for a second tap first. */
+function armReset(btn, label){
+  let armed = false;
+  btn.addEventListener("click", () => {
+    if (!armed){ armed = true; btn.textContent = "Точно? Натисни ще раз"; setTimeout(() => { armed = false; btn.textContent = label; }, 3000); return; }
+    armed = false; btn.textContent = label;
+    D.clearStamps(); store.set("name", ""); store.set("mission", []); const n = $("#ppName"); if (n) n.value = "";
+    try { location.hash = ""; } catch(_){}
+    location.reload();
+  });
+}
+const hasProgress = () => D.stampCount() > 0 || !!store.get("name", "");
+const isSlide = key => D.slides[D.current()].dataset.key === key;
+function goalDone(list, i){ const li = $$("li", list)[i]; if (!li || li.classList.contains("done")) return false; li.classList.add("done"); Sound.ding(); return true; }
+const allDone = list => $$("li", list).every(li => li.classList.contains("done"));
+
+/* ================= drawings: Bit's costumes (same as the Scratch sprite), other sprites, backdrops ================= */
+const INK = "#16193A";
+function bitCostume(kind){
+  const eyes = kind === "happy"
+    ? '<path d="M34 72 Q44 60 54 72" fill="none" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round"/><path d="M66 72 Q76 60 86 72" fill="none" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round"/>'
+    : '<ellipse cx="44" cy="70" rx="11.5" ry="13.5" fill="#fff" stroke="' + INK + '" stroke-width="3"/><ellipse cx="76" cy="70" rx="11.5" ry="13.5" fill="#fff" stroke="' + INK + '" stroke-width="3"/><circle cx="48" cy="72" r="6.5" fill="' + INK + '"/><circle cx="80" cy="72" r="6.5" fill="' + INK + '"/><circle cx="50.5" cy="69" r="2.2" fill="#fff"/><circle cx="82.5" cy="69" r="2.2" fill="#fff"/>';
+  const mouth = kind === "happy"
+    ? '<path d="M49 88 Q60 104 71 88 Z" fill="#fff" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>'
+    : '<path d="M51 90 Q60 99 69 90" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
+  const legs = kind === "step"
+    ? '<rect x="40" y="104" width="13" height="16" rx="5" fill="' + INK + '" transform="rotate(25 46 106)"/><rect x="67" y="104" width="13" height="16" rx="5" fill="' + INK + '" transform="rotate(-25 73 106)"/>'
+    : '<rect x="40" y="104" width="13" height="16" rx="5" fill="' + INK + '"/><rect x="67" y="104" width="13" height="16" rx="5" fill="' + INK + '"/>';
+  const lift = kind === "step" ? 4 : kind === "happy" ? 2 : 0;
+  return '<svg viewBox="0 0 120 130" aria-hidden="true"><ellipse cx="60" cy="124" rx="32" ry="5" fill="#16193A" opacity=".15"/>' + legs +
+    '<g transform="translate(0 ' + (-lift) + ')"><line x1="60" y1="31" x2="60" y2="14" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<circle cx="60" cy="11" r="7" fill="' + (kind === "happy" ? "#FFF3B0" : "#FFC93C") + '" stroke="' + INK + '" stroke-width="3"/>' +
+    '<rect x="15" y="30" width="90" height="80" rx="20" fill="#FF8A3D" stroke="' + INK + '" stroke-width="4"/>' +
+    '<path d="M53 32h14v18l-7-4-7 4z" fill="#FFD7B5" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' + eyes +
+    '<ellipse cx="29" cy="88" rx="7" ry="4" fill="#FF5E7E" opacity=".5"/><ellipse cx="91" cy="88" rx="7" ry="4" fill="#FF5E7E" opacity=".5"/>' + mouth + "</g></svg>";
+}
+const BIT_COSTUMES = ["біт-1", "біт-2", "біт-радий"];
+const bitByName = n => bitCostume(n === "біт-2" ? "step" : n === "біт-радий" ? "happy" : "stand");
+
+function starCostume(i){
+  const col = ["#FFC93C", "#FF7AB6"][i];
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l12 28 30 3-23 20 7 30-26-16-26 16 7-30L8 37l30-3z" fill="' + col + '" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round" transform="rotate(' + (i ? 18 : 0) + ' 50 52)"/>' +
+    '<circle cx="41" cy="50" r="4.5" fill="' + INK + '"/><circle cx="59" cy="50" r="4.5" fill="' + INK + '"/><path d="M42 62 Q50 69 58 62" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/></svg>';
+}
+function rocketCostume(i){
+  const flame = i ? '<path d="M40 76 L50 108 L60 76z" fill="#FF5E3A" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/><path d="M45 76 L50 96 L55 76z" fill="#FFC93C"/>'
+                  : '<path d="M43 76 L50 90 L57 76z" fill="#FFC93C" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+  return '<svg viewBox="0 0 100 110" aria-hidden="true">' + flame +
+    '<path d="M50 6 C66 20 68 48 62 78 H38 C32 48 34 20 50 6z" fill="#EAF0FF" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
+    '<path d="M38 58 L24 78 H38z M62 58 L76 78 H62z" fill="#E5487B" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+    '<circle cx="50" cy="38" r="9" fill="#7CC4FF" stroke="' + INK + '" stroke-width="4"/></svg>';
+}
+
+function bdCity(){
+  let s = '<rect width="480" height="360" fill="#E9F0FB"/>';
+  [[60, [0, 150, 190, 330]], [150, [90, 260, 300, 480]], [250, [0, 120, 160, 360]], [320, [220, 400, 440, 480]]].forEach(([y, [a, b, c, d]]) => {
+    s += '<path d="M' + a + " " + y + "H" + b + "L" + c + " " + (y - 24) + "H" + d + '" fill="none" stroke="#C9D5EC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + b + '" cy="' + y + '" r="7" fill="#C9D5EC"/><circle cx="' + c + '" cy="' + (y - 24) + '" r="7" fill="#C9D5EC"/>';
+  });
+  [[30, 280, 90, 56, "#7A5CFA", "CPU"], [370, 20, 90, 56, "#0B8FB0", "RAM"], [360, 230, 96, 48, "#2BAA6B", "DISK"]].forEach(([x, y, w, h, col, t]) => {
+    for (let i = 0; i < Math.floor(w / 18); i++) s += '<rect x="' + (x + 10 + i * 18) + '" y="' + (y - 8) + '" width="6" height="10" rx="2" fill="' + INK + '"/><rect x="' + (x + 10 + i * 18) + '" y="' + (y + h - 2) + '" width="6" height="10" rx="2" fill="' + INK + '"/>';
+    s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="' + col + '" stroke="' + INK + '" stroke-width="4"/><text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 7) + '" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#fff">' + t + "</text>";
+  });
+  return s;
+}
+function bdSpace(){
+  let s = '<rect width="480" height="360" fill="#1B2350"/>';
+  const st = [[30, 40], [90, 120], [160, 30], [220, 90], [300, 50], [420, 30], [450, 140], [60, 250], [140, 320], [260, 300], [390, 330], [340, 190], [20, 170]];
+  st.forEach(([x, y], i) => { s += '<circle cx="' + x + '" cy="' + y + '" r="' + (i % 3 + 1.5) + '" fill="#FFF3B0"/>'; });
+  s += '<circle cx="390" cy="250" r="56" fill="#FF8A3D" stroke="' + INK + '" stroke-width="4"/><ellipse cx="390" cy="250" rx="92" ry="18" fill="none" stroke="#FFC93C" stroke-width="7" transform="rotate(-14 390 250)"/>';
+  s += '<circle cx="80" cy="90" r="26" fill="#C9D5EC" stroke="' + INK + '" stroke-width="4"/><circle cx="72" cy="84" r="6" fill="#9AA6C6"/><circle cx="88" cy="100" r="4" fill="#9AA6C6"/>';
+  return s;
+}
+function bdForest(){
+  let s = '<rect width="480" height="360" fill="#BFE6FF"/><circle cx="410" cy="62" r="34" fill="#FFC93C" stroke="' + INK + '" stroke-width="4"/>';
+  s += '<path d="M0 250 Q120 200 240 240 T480 230 V360 H0z" fill="#8EE6B0" stroke="' + INK + '" stroke-width="4"/><path d="M0 300 Q160 270 300 300 T480 290 V360 H0z" fill="#2BAA6B" stroke="' + INK + '" stroke-width="4"/>';
+  [[60, 240], [130, 222], [330, 232], [420, 226]].forEach(([x, y]) => {
+    s += '<rect x="' + (x - 7) + '" y="' + (y - 10) + '" width="14" height="34" fill="#8B5A2B" stroke="' + INK + '" stroke-width="3"/><path d="M' + x + " " + (y - 80) + " L" + (x + 34) + " " + y + " H" + (x - 34) + 'z" fill="#1E8F55" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+  });
+  return s;
+}
+const BACKDROPS = [["місто", bdCity], ["космос", bdSpace], ["ліс", bdForest]];
+const bdSVG = fn => '<svg class="bd" viewBox="0 0 480 360" preserveAspectRatio="none" aria-hidden="true">' + fn() + "</svg>";
+
+/* Sprite on a 480×360 stage element: x/y in Scratch units (centre 0,0; y up). */
+function placeSprite(el, stageEl, x, y, w, h){
+  const s = stageEl.clientWidth / 480;
+  el.style.width = (w * s) + "px"; el.style.height = (h * s) + "px";
+  el.style.left = ((x + 240) * s - w * s / 2) + "px";
+  el.style.top = ((180 - y) * s - h * s / 2) + "px";
+}
+
+/* ================= Scratch-like blocks ================= */
+const FLAG_SVG = '<svg viewBox="0 0 24 24"><path d="M5 22V4" stroke="#45993D" stroke-width="2.4" stroke-linecap="round"/><path d="M5.5 4.5c4-2 6 2 10 0s4 0 4 0v9s-1-1-4 0-6-2-10 0z" fill="#4CBF56" stroke="#45993D" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const TURN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.5-5.4"/><path d="M17 2.5v4.5h-4.5"/></svg>';
+/* {10} → white input, [біт-1] → dropdown, <> → empty condition, ⚑ → green flag, ↺ → turn arrow */
+function sbText(t){
+  return t.replace(/\{([^}]*)\}|\[([^\]]*)\]|<>|⚑|↺/g, (m, a, b) =>
+    a != null ? '<span class="in">' + a + "</span>" : b != null ? '<span class="dd">' + b + "</span>" : m === "<>" ? '<span class="bool"></span>' : m === "⚑" ? FLAG_SVG : TURN_SVG);
+}
+const sb = (k, t, extra) => '<div class="sb k-' + k + (extra ? " " + extra : "") + '">' + sbText(t) + "</div>";
+/* lines: [["ev","коли ⚑ натиснуто"],["lo","говорити {Привіт!}"]] — first ev line becomes a hat */
+function script(lines, id){
+  const html = lines.map(([k, t], i) => sb(k, t, (i === 0 && k === "ev" ? "hat" : "") + (i === lines.length - 1 ? " end" : ""))).join("");
+  return '<div class="sbs"' + (id ? ' id="' + id + '"' : "") + ">" + html + "</div>";
+}
+const cblock = (head, inner) => '<div class="sbc k-co">' + sb("co", head, "top") + '<div class="mouth">' + inner + '</div><div class="foot"></div></div>';
+
+const S_HELLO = [["ev", "коли ⚑ натиснуто"], ["mo", "перемістити в x: {0} y: {0}"], ["lo", "говорити {Привіт! Я Біт!} {2} сек"]];
+const S_RIGHT = [["ev", "коли клавішу [стрілка праворуч] натиснуто"], ["mo", "змінити x на {10}"], ["lo", "наступний образ"]];
+const S_LEFT  = [["ev", "коли клавішу [стрілка ліворуч] натиснуто"], ["mo", "змінити x на {-10}"], ["lo", "наступний образ"]];
+const S_UP    = [["ev", "коли клавішу [стрілка вгору] натиснуто"], ["mo", "змінити y на {10}"]];
+const S_DOWN  = [["ev", "коли клавішу [стрілка вниз] натиснуто"], ["mo", "змінити y на {-10}"]];
+const S_CLICK = [["ev", "коли спрайт натиснуто"], ["lo", "змінити образ на [біт-радий]"], ["lo", "говорити {Ой, лоскотно!} {1} сек"], ["lo", "змінити образ на [біт-1]"]];
+
+/* ================= back: three question cards ================= */
+H.back = { enter(){ $("#resetTop").hidden = !hasProgress(); }, init(el){
+  armReset($("#resetTop"), "↺ Скинути прогрес");
+  const cards = $$(".fcard", el);
+  cards.forEach(c => c.addEventListener("click", () => {
+    c.classList.toggle("flipped"); Sound.pop();
+    c.dataset.seen = "1";
+    if (cards.every(x => x.dataset.seen)){ happy(el); stamp("back"); $("#resetTop").hidden = false; }
+  }));
+}};
+
+/* ================= stage: backdrops, costumes, more sprites ================= */
+H.stage = (function(){
+  let el, st, bdEl, bd = 0, sprites = [];
+  const EXTRA = [
+    { name: "Зірка", costumes: [0, 1].map(starCostume), x: 150, y: 95, w: 74, h: 74 },
+    { name: "Ракета", costumes: [0, 1].map(rocketCostume), x: -160, y: 60, w: 64, h: 70 }
+  ];
+  function addSprite(def){
+    const s = document.createElement("span");
+    s.className = "spr"; s.setAttribute("role", "button"); s.setAttribute("aria-label", def.name);
+    const obj = { def, el: s, c: 0 };
+    s.innerHTML = def.costumes[0];
+    s.addEventListener("click", () => {
+      obj.c = (obj.c + 1) % def.costumes.length; s.innerHTML = def.costumes[obj.c];
+      s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop"); Sound.pop();
+      if (def.bit){
+        $("#thTagCo").classList.add("on");
+        if (goalDone($("#thGoals"), 1)) say(el, "Це мій образ «" + BIT_COSTUMES[obj.c] + "». Образи — як костюми!");
+        check();
+      }
+    });
+    st.appendChild(s); sprites.push(obj); layout();
+    return obj;
+  }
+  function layout(){ sprites.forEach(o => placeSprite(o.el, st, o.def.x, o.def.y, o.def.w, o.def.h)); }
+  function check(){ if (allDone($("#thGoals"))){ happy(el); stamp("stage"); setTimeout(() => say(el, "Сцена готова! У Scratch буде так само: сцена, спрайти, образи й тло."), 1400); } }
+  return {
+    init(e){
+      el = e; st = $("#thStage");
+      bdEl = document.createElement("div"); bdEl.style.cssText = "position:absolute;inset:0"; st.prepend(bdEl);
+      bdEl.innerHTML = bdSVG(BACKDROPS[0][1]);
+      $("#thBds").innerHTML = BACKDROPS.map(([n, fn], i) => '<button class="thumb" aria-pressed="' + (i === 0) + '" aria-label="Тло ' + n + '" data-i="' + i + '">' + '<svg viewBox="0 0 480 360" preserveAspectRatio="none">' + fn() + "</svg></button>").join("");
+      $$("#thBds .thumb").forEach(b => b.addEventListener("click", () => {
+        bd = +b.dataset.i; bdEl.innerHTML = bdSVG(BACKDROPS[bd][1]); Sound.click();
+        $$("#thBds .thumb").forEach(x => x.setAttribute("aria-pressed", x === b));
+        $("#thTagBd").classList.add("on");
+        if (bd !== 0 && goalDone($("#thGoals"), 0)) say(el, "Тло «" + BACKDROPS[bd][0] + "»! Тло — це декорація позаду. Тепер торкнись мене.");
+        check();
+      }));
+      addSprite({ name: "Біт", bit: true, costumes: BIT_COSTUMES.map(bitByName), x: 0, y: -40, w: 104, h: 112 });
+      $("#thSprs").innerHTML = '<span class="addspr" style="cursor:default;border-style:solid;border-color:var(--ink);background:#E6DDFF"><svg viewBox="0 0 120 130">' + bitCostume("stand").replace(/^<svg[^>]*>|<\/svg>$/g, "") + "</svg>Біт</span>" +
+        EXTRA.map((d, i) => '<button class="addspr" data-i="' + i + '">' + d.costumes[0].replace("<svg ", "<svg ") + "+ " + d.name + "</button>").join("");
+      $$("#thSprs button").forEach(b => b.addEventListener("click", () => {
+        if (b.disabled) return;
+        b.disabled = true; b.lastChild.textContent = EXTRA[b.dataset.i].name;
+        const o = addSprite(EXTRA[b.dataset.i]); o.el.classList.add("pop"); Sound.flash();
+        $("#thTagSp").classList.add("on");
+        if (goalDone($("#thGoals"), 2)) say(el, "Новий актор — новий спрайт. Їх теж можна торкатися!");
+        check();
+      }));
+      if (window.ResizeObserver) new ResizeObserver(layout).observe(st);
+    },
+    enter(){ layout(); }
+  };
+})();
+
+/* ================= coords: drag Bit on an x/y grid ================= */
+H.coords = (function(){
+  let el, st, bit, x = -160, y = -100, goal = 0, tgt;
+  const GOALS = [{ x: 0, y: 0, show: false }, { x: 150, y: 100, show: true }, { x: -100, y: 50, show: false }];
+  function grid(){
+    let s = '<rect width="480" height="360" fill="#fff"/>';
+    for (let gx = 20; gx < 480; gx += 20) s += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="360" stroke="' + ((gx - 240) % 100 === 0 ? "#C9D5EC" : "#EEF2FA") + '" stroke-width="1.5"/>';
+    for (let gy = 0; gy < 360; gy += 20) s += '<line x1="0" y1="' + gy + '" x2="480" y2="' + gy + '" stroke="' + ((180 - gy) % 100 === 0 ? "#C9D5EC" : "#EEF2FA") + '" stroke-width="1.5"/>';
+    s += '<line x1="0" y1="180" x2="480" y2="180" stroke="#E5487B" stroke-width="3"/><path d="M480 180l-12-7v14z" fill="#E5487B"/>';
+    s += '<line x1="240" y1="360" x2="240" y2="0" stroke="#2F80ED" stroke-width="3"/><path d="M240 0l-7 12h14z" fill="#2F80ED"/>';
+    s += '<text x="466" y="168" font-family="JetBrains Mono, monospace" font-weight="700" font-size="18" fill="#E5487B">x</text><text x="250" y="20" font-family="JetBrains Mono, monospace" font-weight="700" font-size="18" fill="#2F80ED">y</text>';
+    [-200, -100, 100, 200].forEach(v => { s += '<text x="' + (240 + v) + '" y="198" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#E5487B">' + v + "</text>"; });
+    [-100, 100].forEach(v => { s += '<text x="246" y="' + (184 - v) + '" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#2F80ED">' + v + "</text>"; });
+    s += '<text x="246" y="198" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#16193A">0</text>';
+    return s;
+  }
+  function show(anim){
+    bit.classList.toggle("anim", !!anim);
+    placeSprite(bit, st, x, y, 64, 69);
+    $("#coX").textContent = x; $("#coY").textContent = y;
+  }
+  function placeTarget(){
+    const g = GOALS[goal]; if (!g){ tgt.hidden = true; return; }
+    const s = st.clientWidth / 480;
+    tgt.hidden = !g.show; tgt.classList.remove("hit");
+    tgt.style.left = (g.x + 240) * s + "px"; tgt.style.top = (180 - g.y) * s + "px";
+    $("span", tgt).textContent = "x: " + g.x + ", y: " + g.y;
+  }
+  function check(tol){
+    tol = tol || 0;
+    const g = GOALS[goal]; if (!g) return;
+    if (Math.abs(x - g.x) <= tol && Math.abs(y - g.y) <= tol){
+      x = g.x; y = g.y; show(true);
+      goalDone($("#coGoals"), goal);
+      if (g.show) tgt.classList.add("hit");
+      const msgs = ["Центр! x = 0 і y = 0. Тепер доведи мене до зірки.", "Зірка на x = 150, y = 100: вправо й угору. А тепер без підказки: x = −100, y = 50.", "Ура! x мінус — вліво, y плюс — вгору. Ти розумієш координати!"];
+      say(el, msgs[goal]); happy(el);
+      goal++;
+      if (goal === 1) setTimeout(placeTarget, 600);
+      if (goal === GOALS.length){ stamp("coords"); tgt.hidden = false; tgt.classList.add("hit"); const s = st.clientWidth / 480; tgt.style.left = 140 * s + "px"; tgt.style.top = 130 * s + "px"; $("span", tgt).textContent = "x: −100, y: 50"; }
+    }
+  }
+  function moveBy(dx, dy){ x = clamp(x + dx, -240, 240); y = clamp(y + dy, -180, 180); show(true); Sound.click(); check(); }
+  return {
+    init(e){
+      el = e; st = $("#coStage");
+      $("#coGrid").innerHTML = grid();
+      tgt = document.createElement("div"); tgt.className = "co-target"; tgt.hidden = true; tgt.innerHTML = starCostume(0).replace("<svg ", '<svg width="34" height="34" ') + "<span></span>"; st.appendChild(tgt);
+      bit = document.createElement("span"); bit.className = "spr co-bit"; bit.innerHTML = bitCostume("stand"); bit.setAttribute("aria-label", "Біт"); st.appendChild(bit);
+      let drag = null;
+      bit.addEventListener("pointerdown", ev => { ev.preventDefault(); bit.setPointerCapture(ev.pointerId); drag = true; Sound.unlock(); bit.classList.remove("anim"); });
+      bit.addEventListener("pointermove", ev => {
+        if (!drag) return;
+        const r = st.getBoundingClientRect(), k = 480 / r.width;
+        x = clamp(Math.round(((ev.clientX - r.left) * k - 240) / 10) * 10, -240, 240);
+        y = clamp(Math.round((180 - (ev.clientY - r.top) * k) / 10) * 10, -180, 180);
+        show(false);
+      });
+      const end = () => { if (!drag) return; drag = false; Sound.click(); check(10); };
+      bit.addEventListener("pointerup", end); bit.addEventListener("pointercancel", end);
+      const BTN = [["змінити x на {10}", 10, 0], ["змінити x на {-10}", -10, 0], ["змінити y на {10}", 0, 10], ["змінити y на {-10}", 0, -10]];
+      $("#coBtns").innerHTML = BTN.map((b, i) => '<button class="sb k-mo" data-i="' + i + '">' + sbText(b[0]) + "</button>").join("");
+      $$("#coBtns button").forEach(b => b.addEventListener("click", () => { const d = BTN[b.dataset.i]; moveBy(d[1], d[2]); }));
+      window.addEventListener("keydown", ev => {
+        if (!isSlide("coords") || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+        const m = { ArrowRight: [10, 0], ArrowLeft: [-10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[ev.key];
+        if (!m) return;
+        ev.preventDefault(); ev.stopPropagation(); moveBy(m[0], m[1]);
+      }, true);
+      if (window.ResizeObserver) new ResizeObserver(() => { show(false); placeTarget(); }).observe(st);
+      show(false);
+    },
+    enter(){ show(false); placeTarget(); }
+  };
+})();
+
+/* ================= events: scripts wait for their event ================= */
+H.events = (function(){
+  let el, st, bit, bub, x = 0, y = -30, costume = 0, busy = {};
+  const done = { flag: false, left: false, right: false, click: false };
+  function show(){ placeSprite(bit, st, x, y, 84, 91); bit.innerHTML = bitByName(BIT_COSTUMES[costume]); placeBubble(); }
+  function placeBubble(){ const s = st.clientWidth / 480; bub.style.left = (x + 240 + 26) * s + "px"; bub.style.top = (180 - y - 46) * s + "px"; }
+  function speak(t){ bub.textContent = t; bub.classList.toggle("on", !!t); placeBubble(); }
+  async function run(id, steps){
+    const sc = $("#" + id); sc.classList.add("run");
+    for (const f of steps) await f();
+    await wait(150); sc.classList.remove("run");
+  }
+  function progress(){
+    const g = $("#evGoals");
+    if (done.flag) goalDone(g, 0);
+    if (done.left && done.right && goalDone(g, 1)) say(el, "Кожна стрілка запускає свій скрипт. А «наступний образ» робить крок!");
+    if (done.click) goalDone(g, 2);
+    if (allDone(g)){ happy(el); stamp("events"); setTimeout(() => say(el, "Три різні події — три скрипти. Ось так влаштована кожна гра!"), 1500); }
+  }
+  function flag(){
+    if (busy.flag) return; busy.flag = true; Sound.ding(); done.flag = true;
+    run("evS0", [async () => { await wait(200); }, async () => { x = 0; y = -30; show(); await wait(250); }, async () => { speak("Привіт! Я Біт!"); await wait(2000); speak(""); }])
+      .then(() => { busy.flag = false; });
+    say(el, "Прапорець запустив скрипт «коли ⚑ натиснуто»."); progress();
+  }
+  function step(dx){
+    const id = dx > 0 ? "evS1" : "evS2";
+    x = clamp(x + dx, -210, 210); costume = (costume + 1) % BIT_COSTUMES.length; show(); Sound.click();
+    const sc = $("#" + id); sc.classList.add("run"); clearTimeout(sc._t); sc._t = setTimeout(() => sc.classList.remove("run"), 260);
+    done[dx > 0 ? "right" : "left"] = true; progress();
+  }
+  function click(){
+    if (busy.click) return; busy.click = true; Sound.pop(); done.click = true;
+    run("evS3", [async () => { costume = 2; show(); await wait(150); }, async () => { speak("Ой, лоскотно!"); await wait(1000); speak(""); }, async () => { costume = 0; show(); }])
+      .then(() => { busy.click = false; });
+    progress();
+  }
+  return {
+    init(e){
+      el = e; st = $("#evStage");
+      st.innerHTML = bdSVG(bdCity);
+      bit = document.createElement("span"); bit.className = "spr ev-bit"; bit.setAttribute("role", "button"); bit.setAttribute("aria-label", "Біт"); st.appendChild(bit);
+      bub = document.createElement("div"); bub.className = "say-b"; st.appendChild(bub);
+      $("#evCode").innerHTML = script(S_HELLO, "evS0") + script(S_CLICK, "evS3") + script(S_RIGHT.map((l, i) => i === 0 ? ["ev", "коли клавішу [стрілка праворуч] натиснуто"] : l), "evS1") + script(S_LEFT, "evS2");
+      $("#evFlag").innerHTML = FLAG_SVG;
+      $("#evFlag").addEventListener("click", flag);
+      bit.addEventListener("click", click);
+      $("#evR").addEventListener("click", () => step(10)); $("#evL").addEventListener("click", () => step(-10));
+      window.addEventListener("keydown", ev => {
+        if (!isSlide("events") || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+        if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+        ev.preventDefault(); ev.stopPropagation();
+        const k = ev.key === "ArrowRight" ? $("#evR") : $("#evL");
+        k.classList.add("down"); setTimeout(() => k.classList.remove("down"), 120);
+        step(ev.key === "ArrowRight" ? 10 : -10);
+      }, true);
+      if (window.ResizeObserver) new ResizeObserver(show).observe(st);
+      show();
+    },
+    enter(){ show(); }
+  };
+})();
+
+/* ================= bridge: our game code ↔ Scratch blocks ================= */
+H.bridge = (function(){
+  const PAIRS = [
+    { code: "вперед()", block: () => sb("mo", "перемістити на {10} кроків", "end"), c: "#4C97FF" },
+    { code: "ліворуч()", block: () => sb("mo", "поворот ↺ на {90} градусів", "end"), c: "#2F80ED" },
+    { code: "повтори(4) {\n    вперед()\n}", block: () => cblock("повторити {4}", sb("mo", "перемістити на {10} кроків", "end")), c: "#FFAB19" },
+    { code: "якщо (…) {\n    увімкнути()\n}", block: () => cblock("якщо <> то", sb("lo", "наступний образ", "end")), c: "#E8590C" }
+  ];
+  let el, sel = null, found = 0;
+  function pick(card){
+    if (card.classList.contains("ok")) return;
+    Sound.click();
+    if (!sel || sel.dataset.side === card.dataset.side){
+      if (sel) sel.classList.remove("sel");
+      sel = card; card.classList.add("sel"); return;
+    }
+    const a = sel, b = card; a.classList.remove("sel"); sel = null;
+    if (a.dataset.i === b.dataset.i){
+      const p = PAIRS[a.dataset.i]; found++;
+      [a, b].forEach(n => { n.classList.add("ok"); n.style.setProperty("--pc", p.c); $(".pin", n).textContent = found; });
+      Sound.ding();
+      const msg = ["Так! Крок уперед — це «перемістити».", "Поворот теж є, тільки на скільки градусів — обираєш сам.", "Цикл у Scratch — блок-«рот», куди кладуть інші блоки.", ""][found - 1];
+      $("#brMsg").textContent = msg || "Усі пари! Послідовність, цикл і умова є і в нашій грі, і в Scratch. Ти вже програміст!";
+      if (found === PAIRS.length){ happy(el); stamp("bridge"); }
+    } else {
+      [a, b].forEach(n => { n.classList.remove("bad"); void n.offsetWidth; n.classList.add("bad"); });
+      Sound.buzz(); $("#brMsg").textContent = "Не та пара. Подумай, що робить ця команда.";
+    }
+  }
+  return {
+    init(e){
+      el = e;
+      const left = PAIRS.map((p, i) => '<button class="br-card code" data-side="l" data-i="' + i + '">' + p.code + '<span class="pin"></span></button>').join("");
+      const order = [2, 0, 3, 1];
+      const right = order.map(i => '<button class="br-card" data-side="r" data-i="' + i + '">' + PAIRS[i].block() + '<span class="pin"></span></button>').join("");
+      $("#brLeft").insertAdjacentHTML("beforeend", left); $("#brRight").insertAdjacentHTML("beforeend", right);
+      $$(".br-card", el).forEach(c => c.addEventListener("click", () => pick(c)));
+    }
+  };
+})();
+
+/* ================= scratch: find the zones of the window ================= */
+H.scratch = (function(){
+  const Z = [
+    { k: "blocks", q: "Де лежать блоки, з яких складають програму?", name: "Палітра блоків", r: [40, 48, 130, 352], lx: 105, ly: 392 },
+    { k: "code", q: "Куди тягнути блоки, щоб скласти програму?", name: "Область коду", r: [170, 48, 190, 352], lx: 265, ly: 392 },
+    { k: "stage", q: "Де грають спрайти?", name: "Сцена", r: [364, 72, 192, 144], lx: 460, ly: 88 },
+    { k: "sprites", q: "Де список усіх героїв проєкту?", name: "Спрайти", r: [364, 222, 192, 174], lx: 460, ly: 388 },
+    { k: "flag", q: "Чим запустити програму?", name: "Прапорець", r: [362, 48, 62, 24], lx: 490, ly: 64 }
+  ];
+  let el, i = 0;
+  function draw(){
+    const P = "#855CD6";
+    let s = '<rect width="560" height="400" fill="#E9F1FC"/>';
+    s += '<rect width="560" height="30" fill="' + P + '"/><text x="14" y="20" font-family="Nunito, sans-serif" font-weight="900" font-size="14" fill="#fff">⚙ Налаштування    Файл    Правка</text>';
+    s += '<rect x="6" y="32" width="54" height="16" rx="5" fill="#fff"/><text x="16" y="44" font-family="Nunito" font-weight="800" font-size="10" fill="' + P + '">Код</text><text x="72" y="44" font-family="Nunito" font-weight="700" font-size="10" fill="#8E97B1">Образи   Звуки</text>';
+    ["#4C97FF", "#9966FF", "#CF63CF", "#FFBF00", "#FFAB19", "#5CB1D6", "#59C059", "#FF8C1A", "#FF6680"].forEach((c, k) => { s += '<circle cx="20" cy="' + (66 + k * 34) + '" r="9" fill="' + c + '"/>'; });
+    s += '<rect x="40" y="48" width="130" height="352" fill="#F9F9F9" stroke="#D9DCE6"/>';
+    [["#4C97FF", 80], ["#4C97FF", 70], ["#4C97FF", 100], ["#4C97FF", 60], ["#9966FF", 90], ["#9966FF", 74], ["#FFBF00", 96], ["#FFBF00", 84], ["#FFAB19", 66], ["#FFAB19", 92]].forEach(([c, w], k) => { s += '<rect x="50" y="' + (60 + k * 33) + '" width="' + w + '" height="22" rx="4" fill="' + c + '"/>'; });
+    s += '<rect x="170" y="48" width="190" height="352" fill="#fff" stroke="#D9DCE6"/>';
+    for (let gx = 180; gx < 360; gx += 14) for (let gy = 58; gy < 400; gy += 14) s += '<circle cx="' + gx + '" cy="' + gy + '" r=".9" fill="#D3D7E2"/>';
+    s += '<rect x="190" y="80" width="96" height="26" rx="10" fill="#FFBF00"/><rect x="190" y="104" width="120" height="22" rx="4" fill="#4C97FF"/><rect x="190" y="124" width="104" height="22" rx="4" fill="#9966FF"/>';
+    s += '<g transform="translate(372 52)">' + FLAG_SVG.replace("<svg ", '<svg width="16" height="16" ') + '</g><polygon points="402,53 408,53 412,57 412,63 408,67 402,67 398,63 398,57" fill="#EC5959"/>';
+    s += '<rect x="364" y="72" width="192" height="144" rx="6" fill="#fff" stroke="#D9DCE6"/><svg x="364" y="72" width="192" height="144" viewBox="0 0 480 360" preserveAspectRatio="none">' + bdCity() + '</svg>';
+    s += '<svg x="440" y="120" width="40" height="44" viewBox="0 0 120 130">' + bitCostume("stand").replace(/^<svg[^>]*>|<\/svg>$/g, "") + "</svg>";
+    s += '<rect x="364" y="222" width="192" height="174" rx="6" fill="#fff" stroke="#D9DCE6"/><text x="372" y="240" font-family="Nunito" font-weight="700" font-size="10" fill="#575E75">Спрайт  Біт    x 0   y 0</text>';
+    s += '<rect x="372" y="262" width="48" height="52" rx="6" fill="#E6DDFF" stroke="' + P + '" stroke-width="2"/><svg x="380" y="266" width="32" height="34" viewBox="0 0 120 130">' + bitCostume("stand").replace(/^<svg[^>]*>|<\/svg>$/g, "") + '</svg><text x="396" y="310" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="9" fill="' + P + '">Біт</text>';
+    s += '<circle cx="530" cy="372" r="16" fill="' + P + '"/><text x="530" y="377" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="16" fill="#fff">+</text>';
+    Z.forEach(z => { s += '<text class="zl" id="zl-' + z.k + '" x="' + z.lx + '" y="' + z.ly + '" text-anchor="middle">✓ ' + z.name + "</text>"; });
+    Z.forEach(z => { s += '<rect class="zone" data-k="' + z.k + '" x="' + z.r[0] + '" y="' + z.r[1] + '" width="' + z.r[2] + '" height="' + z.r[3] + '" rx="6"/>'; });
+    return s;
+  }
+  function ask(){
+    if (i >= Z.length){ $("#scQ").innerHTML = "<span><small>Готово</small>Ти знаєш вікно Scratch! Тепер — справжній Scratch на комп’ютері.</span>"; return; }
+    $("#scQ").innerHTML = "<span><small>Знайди " + (i + 1) + " з " + Z.length + "</small>" + Z[i].q + "</span>";
+  }
+  return {
+    init(e){
+      el = e; const map = $("#scMap"); map.innerHTML = draw(); ask();
+      $$(".zone", map).forEach(r => r.addEventListener("click", () => {
+        if (i >= Z.length || r.classList.contains("found")) return;
+        if (r.dataset.k === Z[i].k){
+          r.classList.add("found"); $("#zl-" + r.dataset.k).classList.add("on"); Sound.ding();
+          say(el, ["Так! Блоки розкладені за кольорами: рух, вигляд, події…", "Так! Тут блоки склеюються в скрипти.", "Так! Сцена — як у нашому театрі.", "Так! Кожен спрайт має свої скрипти.", "Так! Зелений прапорець — старт, червоний — стоп."][i]);
+          i++; ask();
+          if (i === Z.length){ happy(el); stamp("scratch"); }
+        } else {
+          r.classList.add("wrong"); setTimeout(() => r.classList.remove("wrong"), 450); Sound.buzz();
+          say(el, "Не тут. Спробуй ще!");
+        }
+      }));
+    }
+  };
+})();
+
+/* ================= mission: steps in real Scratch ================= */
+H.mission = (function(){
+  const STEPS = [
+    { t: "Привіт!", hint: "Події → «коли ⚑ натиснуто», потім Рух і Вигляд.", blocks: () => script(S_HELLO) },
+    { t: "Крок праворуч", hint: "Події → «коли клавішу…», обери «стрілка праворуч».", blocks: () => script(S_RIGHT) },
+    { t: "Ще три стрілки", hint: "Права кнопка миші на жовтому блоці → «Дублювати». Зміни стрілку й число.", blocks: () => script(S_LEFT) + '<p class="hint">Так само <b>стрілка вгору</b>: змінити y на 10, <b>стрілка вниз</b>: змінити y на −10.</p>' },
+    { t: "Лоскотно!", bonus: true, hint: "Бонус: Події → «коли спрайт натиснуто».", blocks: () => script(S_CLICK) },
+    { t: "Збережи", hint: "Щоб продовжити наступного разу.", blocks: () => '<div class="ms-path"><span>Файл</span> → <span>Вивантажити на ваш комп’ютер</span></div><p class="hint">Обери папку й назви файл, наприклад «Мій Біт». Наступного разу відкриєш його через «Файл → Load from your computer».</p>' },
+    { t: "Сам придумай", bonus: true, hint: "Бонус для сміливих: що ще може Біт?", blocks: () => '<p class="hint" style="font-size:15px">• Пробіл — Біт стрибає: <b>змінити y на 50</b>, <b>чекати 0.3</b>, <b>змінити y на −50</b><br>• Нове тло: кругла кнопка з картинкою праворуч унизу<br>• Звук: вкладка «Звуки» і блок «відтворити звук»</p>' }
+  ];
+  let el; const doneSet = new Set(store.get("mission", []));
+  function paint(){
+    $$(".ms-card", el).forEach((c, i) => { const d = doneSet.has(i); c.classList.toggle("done", d); $(".ms-done", c).textContent = d ? "Готово ✓" : "Готово?"; });
+  }
+  return {
+    init(e){
+      el = e;
+      $("#msGrid").innerHTML = STEPS.map((s, i) => '<div class="ms-card' + (s.bonus ? " bonus" : "") + '"><h3><span class="n">' + (i + 1) + "</span>" + s.t + '</h3><p class="hint">' + s.hint + '</p><div class="blocks">' + s.blocks() + '</div><button class="ms-done" data-i="' + i + '">Готово?</button></div>').join("");
+      $$(".ms-done", el).forEach(b => b.addEventListener("click", () => {
+        const i = +b.dataset.i;
+        if (doneSet.has(i)) doneSet.delete(i); else { doneSet.add(i); Sound.ding(); }
+        store.set("mission", Array.from(doneSet)); paint();
+        const main = [0, 1, 2].every(k => doneSet.has(k));
+        if (doneSet.has(i)) say(el, main ? "Біт оживає! Збережи проєкт, а як є час — бонуси." : ["Біт привітався! Тепер навчи його ходити.", "Ходить праворуч! А назад?", "Біт бігає в усі боки!", "Хі-хі, лоскотно!", "Проєкт збережено. Наступного разу продовжимо!", "Ти справжній автор гри!"][i]);
+        if (main){ happy(el); stamp("mission"); }
+      }));
+      paint();
+    }
+  };
+})();
+
+/* ================= badge ================= */
+H.badge = (function(){
+  function render(){
+    const rot = k => ((k.charCodeAt(0) * 7 + k.length * 13) % 24) - 12;
+    $("#stamps").innerHTML = D.stampKeys.map(k => '<div class="st">' + (D.hasStamp(k) ? D.stampSVG(k, rot(k)) : '<div class="empty">' + D.stampLabel(k) + "</div>") + "</div>").join("");
+    $("#ppCount").textContent = D.stampCount() + " з " + D.stampKeys.length;
+    $("#ppHint").textContent = D.stampCount() === D.stampKeys.length ? "Усі бейджі зібрано. Сцена твоя!" : "Порожні кружечки: де ще є бейдж.";
+    const master = ["stage", "coords", "events", "mission"].every(k => D.hasStamp(k));   // «Режисер сцени»
+    $("#rank").classList.toggle("off", !master);
+  }
+  return {
+    init(){
+      $("#ppDate").textContent = new Date().toLocaleDateString("uk-UA");
+      const name = $("#ppName"); name.value = store.get("name", "");
+      name.addEventListener("input", () => store.set("name", name.value));
+      armReset($("#resetBtn"), "Почати знову");
+    },
+    enter(){ render(); }
+  };
+})();
+
+D.start();
+})();
+</script>
