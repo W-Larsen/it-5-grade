@@ -13,7 +13,7 @@
 | 3 | Біт у циклі | [`lesson-03-loops/`](lesson-03-loops/index.html) · [онлайн](https://w-larsen.github.io/it-5-grade/lesson-03-loops/) | [конспект](lesson-03-loops/teacher-notes.md) · [теорія `.docx`](lesson-03-loops/Урок-3-теорія-для-вчителя.docx) |
 | 4 | Біт на роздоріжжі | [`lesson-04-conditions/`](lesson-04-conditions/index.html) · [онлайн](https://w-larsen.github.io/it-5-grade/lesson-04-conditions/) | [конспект](lesson-04-conditions/teacher-notes.md) · [теорія `.docx`](lesson-04-conditions/Урок-4-теорія-для-вчителя.docx) |
 | 5 | Біт і нейрони (штучний інтелект) | [`lesson-05-ai/`](lesson-05-ai/index.html) · [онлайн](https://w-larsen.github.io/it-5-grade/lesson-05-ai/) | [конспект](lesson-05-ai/teacher-notes.md) · [теорія `.docx`](lesson-05-ai/Урок-5-теорія-для-вчителя.docx) |
-| 6 | Біт виходить на сцену (знайомство зі Scratch) | [`lesson-06-scratch/`](lesson-06-scratch/index.html) · [онлайн](https://w-larsen.github.io/it-5-grade/lesson-06-scratch/) | [конспект](lesson-06-scratch/teacher-notes.md) · [гайд по Scratch](lesson-06-scratch/scratch-guide.md) · теорія `.docx` |
+| 6 | Біт виходить на сцену (знайомство зі Scratch) | [`lesson-06-scratch/`](lesson-06-scratch/index.html) · [онлайн](https://w-larsen.github.io/it-5-grade/lesson-06-scratch/) | [конспект](lesson-06-scratch/teacher-notes.md) · [гайд по Scratch](lesson-06-scratch/scratch-guide.md) · [теорія `.docx`](lesson-06-scratch/Урок-6-теорія-для-вчителя.docx) |
 | — | Біт-програміст · Всі рівні | [`game/`](game/index.html) · [онлайн](https://w-larsen.github.io/it-5-grade/game/) | — |
 
 ## Структура

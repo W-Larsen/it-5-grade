@@ -764,7 +764,7 @@ H.events = (function(){
   }
   function step(dx){
     const id = dx > 0 ? "evS1" : "evS2";
-    x = clamp(x + dx, -210, 210); costume = costume === 0 ? 1 : 0; show(); Sound.click();
+    x = clamp(x + dx, -210, 210); costume = (costume + 1) % BIT_COSTUMES.length; show(); Sound.click();
     const sc = $("#" + id); sc.classList.add("run"); clearTimeout(sc._t); sc._t = setTimeout(() => sc.classList.remove("run"), 260);
     done[dx > 0 ? "right" : "left"] = true; progress();
   }
