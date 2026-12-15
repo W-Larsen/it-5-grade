@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the Scratch files for lesson 6: Bit as a sprite, a "computer city" backdrop, starter and ready projects.
+"""Builds the Scratch files for lessons 6 and 7: Bit as a sprite, a "computer city" backdrop, starter and ready projects.
 
 Usage: python tools/scratch/make-sb3.py [steps-dir]
-Writes lesson-06-scratch/assets/{bit.sprite3, bit-start.sb3, bit-ready.sb3}.
-With steps-dir it also writes step-1..step-4 .sb3 (the guide's screenshots are taken from them).
+Writes lesson-06-scratch/assets/{bit.sprite3, bit-start.sb3, bit-ready.sb3} and lesson-07-game/assets/{pong-start.sb3, pong-ready.sb3}.
+With steps-dir it also writes step-1..step-4 and pong-1..pong-4 .sb3 (the guides' screenshots are taken from them).
 """
 import hashlib
 import json
@@ -179,7 +179,135 @@ def write_zip(path, main_name, main_json, files):
             z.writestr(name, data)
     print("wrote", path)
 
+# ---------- lesson 7: «Біт відбиває м'ячик» ----------
+OUT7 = ROOT / "lesson-07-game" / "assets"
+BIT_Y = -120          # Bit stands on the lava strip as the paddle
+LAVA_Y, LAVA_H = -172, 16
+VAR_ID, VAR_NAME = "var_score", "очки"
+
+def ball_svg():
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">'
+            f'<circle cx="15" cy="15" r="12.5" fill="#FF5E7E" stroke="{INK}" stroke-width="2.8"/>'
+            '<path d="M4 13 Q15 20 26 13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
+            '<circle cx="10" cy="8.5" r="2.6" fill="#fff" opacity=".8"/></svg>')
+
+def lava_svg():
+    d = "M0 7" + "".join(f" Q{x + 10} 1 {x + 20} 7 T{x + 40} 7" for x in range(0, 480, 40))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="{LAVA_H}" viewBox="0 0 480 {LAVA_H}">'
+            f'<path d="{d} V{LAVA_H} H0z" fill="#FF5E3A" stroke="{INK}" stroke-width="2.5"/>'
+            '<path d="M0 12 H480" stroke="#FFC93C" stroke-width="2.5" stroke-dasharray="14 22"/></svg>')
+
+def node(opcode, inputs=None, fields=None, sub=None, cond=None, rep=None, menu=None, mutation=None):
+    """One block. sub: nested stack (SUBSTACK); cond: boolean block (CONDITION);
+    rep: {input: (reporter node, default shadow)}; menu: (input, shadow opcode, field, value)."""
+    return dict(opcode=opcode, inputs=inputs or {}, fields=fields or {}, sub=sub, cond=cond, rep=rep or {}, menu=menu, mutation=mutation)
+
+class Tree:
+    """Writes nested node stacks into Scratch 3 block JSON."""
+    def __init__(self, blocks, prefix):
+        self.blocks, self.prefix, self.n = blocks, prefix, 0
+
+    def _id(self):
+        self.n += 1
+        return f"{self.prefix}{self.n}"
+
+    def emit(self, nd, parent, top=False, pos=None):
+        bid = self._id()
+        block = {"opcode": nd["opcode"], "next": None, "parent": parent, "inputs": dict(nd["inputs"]), "fields": nd["fields"],
+                 "shadow": False, "topLevel": top}
+        if top:
+            block["x"], block["y"] = pos
+        if nd["mutation"]:
+            block["mutation"] = nd["mutation"]
+        self.blocks[bid] = block
+        if nd["sub"]:
+            block["inputs"]["SUBSTACK"] = [2, self.stack(nd["sub"], bid)]
+        if nd["cond"]:
+            block["inputs"]["CONDITION"] = [2, self.emit(nd["cond"], bid)]
+        for name, (rnode, default) in nd["rep"].items():
+            block["inputs"][name] = [3, self.emit(rnode, bid), default]
+        if nd["menu"]:
+            name, opcode, field, value = nd["menu"]
+            sid = self._id()
+            self.blocks[sid] = {"opcode": opcode, "next": None, "parent": bid, "inputs": {}, "fields": {field: [value, None]},
+                                "shadow": True, "topLevel": False}
+            block["inputs"][name] = [1, sid]
+        return bid
+
+    def stack(self, nodes, parent=None, pos=None):
+        first = prev = None
+        for nd in nodes:
+            bid = self.emit(nd, prev or parent, top=pos is not None and prev is None, pos=pos)
+            if prev:
+                self.blocks[prev]["next"] = bid
+            else:
+                first = bid
+            prev = bid
+        return first
+
+flag = lambda: node("event_whenflagclicked")
+key = lambda k: node("event_whenkeypressed", fields={"KEY_OPTION": [k, None]})
+goto = lambda x, y: node("motion_gotoxy", {"X": num(x), "Y": num(y)})
+touching = lambda who: node("sensing_touchingobject", menu=("TOUCHINGOBJECTMENU", "sensing_touchingobjectmenu", "TOUCHINGOBJECTMENU", who))
+set_var = lambda v: node("data_setvariableto", {"VALUE": text(v)}, {"VARIABLE": [VAR_NAME, VAR_ID]})
+change_var = lambda v: node("data_changevariableby", {"VALUE": num(v)}, {"VARIABLE": [VAR_NAME, VAR_ID]})
+stop_all = lambda: node("control_stop", fields={"STOP_OPTION": ["all", None]},
+                        mutation={"tagName": "mutation", "children": [], "hasnext": "false"})
+point_random = lambda: node("motion_pointindirection", rep={"DIRECTION": (
+    node("operator_random", {"FROM": num(-45), "TO": num(45)}), [8, "90"])})
+
+PONG_READY = 5
+
+def pong_blocks(sprite, step):
+    """step 0: nothing · 1: Bit paddle · 2: + ball flies · 3: + bounces off Bit · 4: + score · 5 (ready): + lava ends the game."""
+    b = {}
+    if sprite == "bit" and step >= 1:
+        t = Tree(b, "b")
+        t.stack([flag(), goto(0, BIT_Y)], pos=(40, 40))
+        t.stack([key("left arrow"), node("motion_changexby", {"DX": num(-15)})], pos=(40, 200))
+        t.stack([key("right arrow"), node("motion_changexby", {"DX": num(15)})], pos=(40, 330))
+    if sprite == "ball" and step >= 2:
+        hit = [point_random()] + ([change_var(1)] if step >= 4 else []) + [node("motion_movesteps", {"STEPS": num(15)})]
+        loop = [node("motion_movesteps", {"STEPS": num(8)}), node("motion_ifonedgebounce")]
+        if step >= 3:
+            loop.append(node("control_if", cond=touching("Біт"), sub=hit))
+        if step >= 5:
+            loop.append(node("control_if", cond=touching("Лава"), sub=[
+                node("looks_sayforsecs", {"MESSAGE": text("Гру закінчено!"), "SECS": num(2)}), stop_all()]))
+        start = [flag()] + ([set_var(0)] if step >= 4 else []) + [goto(0, 100), node("motion_pointindirection", {"DIRECTION": [1, [8, "150"]]})]
+        Tree(b, "m").stack(start + [node("control_forever", sub=loop)], pos=(40, 40))
+    return b
+
+def sprite_target(name, costumes, x, y, layer, blocks):
+    entries, files = [], []
+    for cname, svg, cx, cy in costumes:
+        entry, f = costume_entry(cname, svg, cx, cy)
+        entries.append(entry); files.append(f)
+    return {"isStage": False, "name": name, "variables": {}, "lists": {}, "broadcasts": {}, "blocks": blocks, "comments": {},
+            "currentCostume": 0, "costumes": entries, "sounds": [], "volume": 100, "layerOrder": layer, "visible": True,
+            "x": x, "y": y, "size": 100, "direction": 90, "draggable": False, "rotationStyle": "all around"}, files
+
+def pong_project(step):
+    ready = step >= 4                                   # the variable exists from step 4 on
+    stage_costume, stage_file = costume_entry("місто", backdrop_svg(), 240, 180)
+    stage = {"isStage": True, "name": "Stage", "variables": {VAR_ID: [VAR_NAME, 0]} if ready else {}, "lists": {}, "broadcasts": {},
+             "blocks": {}, "comments": {}, "currentCostume": 0, "costumes": [stage_costume], "sounds": [], "volume": 100,
+             "layerOrder": 0, "tempo": 60, "videoTransparency": 50, "videoState": "on", "textToSpeechLanguage": None}
+    lava, f1 = sprite_target("Лава", [("лава", lava_svg(), 240, LAVA_H / 2)], 0, LAVA_Y, 1, {})
+    bit, f2 = sprite_target("Біт", [(n, svg, 60, 65) for n, svg in COSTUMES], 0, BIT_Y, 2, pong_blocks("bit", step))
+    ball, f3 = sprite_target("М'ячик", [("м'ячик", ball_svg(), 15, 15)], 0, 100, 3, pong_blocks("ball", step))
+    ball["direction"] = 150
+    monitors = [{"id": VAR_ID, "mode": "default", "opcode": "data_variable", "params": {"VARIABLE": VAR_NAME}, "spriteName": None,
+                 "value": 0, "width": 0, "height": 0, "x": 5, "y": 5, "visible": True, "sliderMin": 0, "sliderMax": 100,
+                 "isDiscrete": True}] if ready else []
+    meta = {"semver": "3.0.0", "vm": "0.2.0", "agent": "it-5-grade/make-sb3.py"}
+    # Bit first in the sprite list, so the editor opens with Bit selected; layerOrder keeps lava at the back.
+    return {"targets": [stage, bit, ball, lava], "monitors": monitors, "extensions": [], "meta": meta}, [stage_file] + f1 + f2 + f3
+
 def main():
+    for step, name in ((0, "pong-start.sb3"), (PONG_READY, "pong-ready.sb3")):
+        proj, files = pong_project(step)
+        write_zip(OUT7 / name, "project.json", proj, files)
     proj, files = project(0)
     write_zip(OUT / "bit-start.sb3", "project.json", proj, files)
     proj, files = project(4)
@@ -192,6 +320,9 @@ def main():
         for step in range(1, 5):
             proj, files = project(step)
             write_zip(steps / f"step-{step}.sb3", "project.json", proj, files)
+        for step in range(1, PONG_READY):
+            proj, files = pong_project(step)
+            write_zip(steps / f"pong-{step}.sb3", "project.json", proj, files)
 
 if __name__ == "__main__":
     main()
