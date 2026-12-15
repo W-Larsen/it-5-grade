@@ -1,0 +1,1224 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Біт відбиває м'ячик</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="../shared/deck/deck.css">
+<style>
+/* Lesson 7 — colours and slide-specific bits; the chassis (stage, route, drawer, stamps) is shared/deck/deck.css.
+   Scratch-like blocks and the mini stage are copied from lesson 6 (plus sensing, operators, variables). */
+:root{
+  --scr:#855CD6; --scr-deep:#6E45BF;
+  --sb-mo:#4C97FF; --sb-mo-d:#3373CC;
+  --sb-lo:#9966FF; --sb-lo-d:#774DCB;
+  --sb-ev:#FFBF00; --sb-ev-d:#CC9900;
+  --sb-co:#FFAB19; --sb-co-d:#CF8B17;
+  --sb-se:#5CB1D6; --sb-se-d:#2E8EB8;
+  --sb-op:#59C059; --sb-op-d:#389438;
+  --sb-va:#FF8C1A; --sb-va-d:#DB6E00;
+  --play:#E2632A; --loop:#E89A00; --dir:#2F80ED; --touch:#2E8EB8; --var:#DB6E00; --plan:#2BAA6B; --mission:#E5487B; --fin:#7A5CFA;
+}
+
+.slide .reset-link{position:absolute;right:28px;top:16px;z-index:5}
+.dots::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%23C9D5EC' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><circle cx='30' cy='30' r='9'/><path d='M120 120l8 -14 8 14z'/><circle cx='120' cy='36' r='5'/><path d='M34 116h14M41 109v14'/></svg>")}
+.dots > *{position:relative}
+
+/* ---------- Scratch-like blocks ---------- */
+.sbs{display:flex;flex-direction:column;align-items:flex-start;width:max-content;transition:filter .2s}
+.run{filter:drop-shadow(0 0 2px #FFF200) drop-shadow(0 0 4px #FFE600) drop-shadow(0 0 2px #FFE600)}
+.sb{position:relative;display:flex;align-items:center;gap:6px;width:max-content;min-height:36px;padding:5px 10px;border-radius:5px;color:#fff;
+  font:800 14px/1 var(--f-body);white-space:nowrap;background:var(--sbc);border:1.5px solid var(--sbd);margin-top:-1.5px}
+.sb::after{content:"";position:absolute;left:12px;bottom:-7px;width:22px;height:7px;background:var(--sbc);border:1.5px solid var(--sbd);border-top:0;border-radius:0 0 5px 5px;z-index:1}
+.sb.end::after{display:none}
+.sb.hat{border-radius:20px 20px 5px 5px / 16px 16px 5px 5px;padding-top:14px;min-width:118px;margin-top:0}
+.k-mo{--sbc:var(--sb-mo);--sbd:var(--sb-mo-d)}
+.k-lo{--sbc:var(--sb-lo);--sbd:var(--sb-lo-d)}
+.k-ev{--sbc:var(--sb-ev);--sbd:var(--sb-ev-d)}
+.k-co{--sbc:var(--sb-co);--sbd:var(--sb-co-d)}
+.k-se{--sbc:var(--sb-se);--sbd:var(--sb-se-d)}
+.k-op{--sbc:var(--sb-op);--sbd:var(--sb-op-d)}
+.k-va{--sbc:var(--sb-va);--sbd:var(--sb-va-d)}
+.sb .in{display:inline-block;min-width:24px;text-align:center;background:#fff;color:#575E75;border:1px solid rgba(0,0,0,.15);border-radius:999px;padding:4px 8px;font:700 13px/1 var(--f-body)}
+.sb .dd{display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.14);border:1px solid rgba(0,0,0,.18);border-radius:6px;padding:4px 7px;font:800 13px/1 var(--f-body)}
+.sb .dd::after{content:"";border:4px solid transparent;border-top:5px solid currentColor;margin-top:4px}
+.sb .bool{display:inline-block;width:34px;height:20px;background:rgba(0,0,0,.16);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.sb .hex{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 16px;background:var(--sbc);clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%);transition:background .2s}
+.sb .hex.yes{--sbc:#2EC46D}
+.sb .rnd{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:var(--sbc);border:1.5px solid var(--sbd)}
+.sb svg{width:18px;height:18px;flex:none}
+.sbc{display:flex;flex-direction:column;width:max-content}
+.sbc .mouth{display:flex;flex-direction:column;align-items:flex-start;min-height:24px;padding:3px 0 6px 14px;border-left:14px solid var(--sbc);position:relative}
+.sbc .mouth::before{content:"";position:absolute;left:-15.5px;top:-2px;bottom:-2px;width:1.5px;background:var(--sbd)}
+.sbc .foot{width:110px;height:16px;background:var(--sbc);border:1.5px solid var(--sbd);border-radius:0 0 5px 5px;margin-top:-1.5px}
+.sbc .sb.top{border-bottom-left-radius:0}
+.code{background:#F9F9FB;border:3px solid var(--ink);border-radius:16px;padding:12px;background-image:radial-gradient(#D9DCE6 1px,transparent 1px);background-size:16px 16px;overflow:hidden}
+.code.small .sb{font-size:12px;min-height:30px;padding:4px 7px;gap:4px}
+.code.small .sb.hat{padding-top:12px;min-width:96px}
+.code.small .sb .in,.code.small .sb .dd{font-size:11px;padding:3px 5px}
+.code.small .sb .hex{min-height:24px;padding:2px 14px}
+.code.small .sb svg{width:15px;height:15px}
+.code.small .sbc .mouth{border-left-width:12px;padding:2px 0 4px 12px;min-height:18px}
+.code.small .sbc .mouth::before{left:-13.5px}
+.code.small .sbc .foot{height:13px;width:90px}
+
+/* ---------- mini stage (480×360 units) ---------- */
+.mst{position:relative;overflow:hidden;background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);touch-action:none;flex:none}
+.mst > svg.bd{position:absolute;inset:0;width:100%;height:100%}
+.spr{position:absolute;display:block;pointer-events:none}
+.spr svg{display:block;width:100%;height:100%;overflow:visible}
+.spr.grab{pointer-events:auto;cursor:grab}
+.spr.turn{transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.say-b{position:absolute;z-index:4;background:#fff;border:2px solid #C8CCD8;border-radius:16px;padding:7px 12px;font:800 15px/1.2 var(--f-body);color:#575E75;white-space:nowrap;pointer-events:none;transform:translate(-10%,-100%);opacity:0;transition:opacity .15s}
+.say-b.on{opacity:1}
+.say-b.flip{transform:translate(-90%,-100%)}
+.say-b.flip::after{left:auto;right:18px}
+.say-b::after{content:"";position:absolute;left:18px;bottom:-8px;width:12px;height:12px;background:#fff;border-right:2px solid #C8CCD8;border-bottom:2px solid #C8CCD8;transform:rotate(45deg)}
+.mon{position:absolute;left:8px;top:8px;z-index:3;display:flex;align-items:center;gap:6px;background:#E6E7EC;border:1.5px solid #C6C9D3;border-radius:6px;padding:3px 4px 3px 7px;font:800 13px/1 var(--f-body);color:#575E75}
+.mon b{min-width:34px;text-align:center;background:var(--sb-va);color:#fff;border:1.5px solid #fff;border-radius:5px;padding:3px 6px;font:800 13px/1 var(--f-body)}
+.mon.bump b{animation:bump .4s}
+.over{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(22,25,58,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+.over.on{opacity:1;pointer-events:auto}
+.over div{background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:16px 24px;text-align:center;font:800 18px/1.35 var(--f-body)}
+.over div b{display:block;font:800 26px/1.1 var(--f-display);margin-bottom:6px}
+
+.goals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;align-self:stretch}
+.goals li{font:800 16px/1.25 var(--f-body);background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:7px 12px;box-shadow:0 3px 0 var(--ink)}
+.goals li.done{background:#8EE6B0}
+.goals li.done::after{content:" ✓"}
+
+/* controls */
+.ctl-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.flagbtn,.stopbtn{width:84px;height:58px;border:3px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--ink);cursor:pointer;display:grid;place-items:center;flex:none;touch-action:manipulation}
+.flagbtn svg{width:36px;height:36px}
+.stopbtn svg{width:30px;height:30px}
+.flagbtn:active,.stopbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.key{width:76px;height:58px;border:3px solid var(--ink);border-radius:14px;background:#F3F4F8;box-shadow:0 4px 0 var(--ink);font:900 28px/1 var(--f-body);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.key.down{transform:translateY(3px);box-shadow:0 1px 0 var(--ink);background:#FFE680}
+.ctl-row small{font:800 12px/1.2 var(--f-body);color:var(--ink-soft);letter-spacing:.04em}
+.best{font:800 15px/1.2 var(--f-body);color:var(--ink-soft);text-align:center}
+.best b{font:800 20px/1 var(--f-display);color:var(--ink)}
+
+/* ---------- play ---------- */
+.pl-scene{padding:20px 24px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(#FFF1E2,#FFE3CC)}
+.pl-scene .mst{width:552px;height:414px;align-self:center}
+.secret{display:flex;align-items:center;gap:12px;align-self:stretch;background:#1B2040;color:#EAF0FF;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font:800 16px/1.35 var(--f-body)}
+.secret .lock{flex:none;width:40px;height:40px;border-radius:12px;background:var(--sun);border:2px solid var(--ink);display:grid;place-items:center;color:var(--ink)}
+.secret .lock svg{width:24px;height:24px}
+
+/* ---------- forever ---------- */
+.fv-scene{padding:18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(#FFF6E2,#FFEACB)}
+.fv-top{display:flex;gap:14px;align-items:stretch}
+.fv-top .mst{width:352px;height:264px}
+.fv-side .flagbtn,.fv-side .stopbtn{width:72px;height:52px}
+.fv-side .ctl-row{gap:10px}
+.drawer .sb{font-size:12.5px;min-height:31px;padding:4px 8px}
+.drawer .sbc .foot{width:90px}
+.fv-side{flex:1;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.drawer{flex:1;display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:#F9F9F9;border:3px solid var(--ink);border-radius:14px;padding:10px}
+.drawer > small{font:900 11px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.pal{background:none;border:0;padding:0;cursor:pointer;transition:opacity .2s,transform .1s;text-align:left}
+.pal:disabled{opacity:.3;cursor:default}
+.pal.used{opacity:.15;cursor:default}
+.pal:not(:disabled):not(.used){animation:wig 1.8s ease-in-out infinite}
+@keyframes wig{0%,100%{transform:none}50%{transform:translateX(4px)}}
+.pal .sb::after{display:none}
+.fv-code{min-height:210px}
+
+/* ---------- direction ---------- */
+.dr-scene{padding:18px 22px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(#E6F0FF,#D8E6FF)}
+.dr-scene .mst{width:480px;height:360px;align-self:center}
+.dial{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.dr-info{display:flex;align-items:center;justify-content:center;gap:12px;font:800 16px/1 var(--f-body);color:#575E75}
+.dr-info b{min-width:66px;text-align:center;background:#fff;border:2px solid #C8CCD8;border-radius:999px;padding:8px 10px;font:800 18px/1 var(--f-mono);color:var(--ink)}
+.blk-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.blk-btns button{background:none;border:0;padding:0;cursor:pointer;transition:transform .08s}
+.blk-btns button:active{transform:translateY(2px)}
+.blk-btns .sb::after{display:none}
+.dice{position:absolute;z-index:4;left:14px;top:14px;transform:scale(.6);opacity:0;background:var(--sb-op);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 14px;font:800 26px/1 var(--f-mono);transition:opacity .2s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.dice.on{opacity:1;transform:none}
+
+/* ---------- touch ---------- */
+.tc-scene{padding:12px 18px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#E4F5FB,#D3EDF7)}
+.tc-top{display:flex;gap:12px;align-items:center}
+.tc-top .mst{width:352px;height:264px}
+.tc-side{flex:1;display:flex;flex-direction:column;gap:10px;align-items:center}
+.tc-code{flex:1}
+
+/* ---------- variable ---------- */
+.vr-scene{padding:16px 20px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(#FFF0E0,#FFE2C4)}
+.vr-scene .mst{width:504px;height:378px;align-self:center}
+.vr-bot{display:flex;gap:22px;align-items:center;justify-content:center}
+.vr-side{display:flex;flex-direction:column;align-items:center;gap:4px}
+.vbox{position:relative;width:124px;height:106px;margin-top:22px}
+.vbox svg{width:100%;height:100%;overflow:visible}
+.vbox .num{position:absolute;left:50%;top:48px;transform:translateX(-50%);min-width:44px;text-align:center;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:5px 8px;font:800 28px/1 var(--f-display);color:var(--ink)}
+.vbox .lbl{position:absolute;left:50%;top:-22px;transform:translateX(-50%);background:var(--sb-va);color:#fff;border:2px solid var(--ink);border-radius:8px;padding:4px 10px;font:800 15px/1 var(--f-body);white-space:nowrap}
+.vbox.bump .num{animation:bump .4s}
+.plus1{position:absolute;z-index:6;font:800 22px/1 var(--f-display);color:var(--sb-va-d);-webkit-text-stroke:1px #fff;pointer-events:none;animation:fly .7s ease-out forwards}
+@keyframes fly{to{transform:translateY(-40px);opacity:0}}
+.vr-blocks{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.vr-blocks .sb{font-size:15px;min-height:40px}
+.vr-blocks button{background:none;border:0;padding:0;cursor:pointer}
+.vr-blocks .sb::after{display:none}
+.vr-blocks .sbs{transition:filter .2s}
+.mk-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:800 14px/1.3 var(--f-body)}
+.mk-var span{background:var(--sb-va);color:#fff;border:2px solid var(--ink);border-radius:8px;padding:3px 8px}
+
+/* ---------- plan (pairs) ---------- */
+.br-wrap{display:grid;grid-template-columns:1fr 60px 1fr;gap:0;align-items:start}
+.br-col{display:flex;flex-direction:column;gap:9px}
+.br-col h3{font:900 13px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 2px}
+.br-mid{align-self:center;text-align:center;font:800 34px/1 var(--f-display);color:var(--ink-soft)}
+.br-card{min-height:56px;border:3px solid var(--ink);border-radius:16px;background:var(--paper);box-shadow:0 4px 0 var(--ink);padding:6px 12px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;transition:background .2s;font:800 18px/1.25 var(--f-body)}
+.br-card .em{flex:none;font-size:24px}
+.br-card.sel{outline:5px solid var(--sun);outline-offset:2px}
+.br-card.ok{border-color:var(--pc);box-shadow:0 4px 0 var(--pc);cursor:default}
+.br-card .pin{margin-left:auto;flex:none;width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);background:var(--pc,#E3E8F3);color:#fff;display:grid;place-items:center;font:900 15px/1 var(--f-display);opacity:0;transition:opacity .2s}
+.br-card.ok .pin{opacity:1}
+.br-card.bad{animation:shake .45s}
+.br-card .sb{font-size:12.5px;min-height:30px;padding:4px 8px;gap:5px}
+.br-card .sb::after{display:none}
+.br-card .sb .in,.br-card .sb .dd{font-size:11.5px;padding:3px 6px}
+.br-card .sbc .foot{width:80px;height:12px}
+.br-card .sbc .mouth{min-height:14px;padding:2px 0 3px 10px;border-left-width:10px}
+.br-card .sbc .mouth::before{left:-11.5px}
+.br-bottom{display:flex;align-items:center;gap:18px;background:var(--ink);color:#fff;border-radius:22px;padding:10px 22px;font:800 19px/1.35 var(--f-body)}
+.br-bottom .bit-slot{width:56px;flex:none}
+
+/* ---------- mission ---------- */
+.ms-head{display:flex;align-items:center;gap:16px}
+.ms-head h2{font-size:36px;white-space:nowrap}
+.ms-dl{margin-left:auto;display:flex;gap:10px;align-items:center}
+.ms-dl a{text-decoration:none;white-space:nowrap}
+.ms-zero{display:flex;align-items:center;gap:10px;font:800 16px/1.35 var(--f-body);color:var(--ink-soft)}
+.ms-zero b{color:var(--ink)}
+.ms-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ms-card{position:relative;background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;transition:background .25s,outline .2s}
+.ms-card.done{background:#E2F8EA}
+.ms-card.bonus{background:#FFF6D6}
+.ms-card.bonus.done{background:#E2F8EA}
+.ms-card.open{outline:4px solid var(--sun);outline-offset:2px}
+.ms-card h3{font-size:16px;display:flex;align-items:center;gap:8px;min-height:30px}
+.ms-card h3 .n{flex:none;width:28px;height:28px;border-radius:50%;border:3px solid var(--ink);background:var(--mission);color:#fff;display:grid;place-items:center;font:800 13px/1 var(--f-display)}
+.ms-card.bonus h3 .n{background:var(--sun-deep)}
+.ms-card p{margin:0;font:700 14px/1.35 var(--f-body);color:var(--ink);flex:1}
+.ms-card .who{align-self:flex-start;font:900 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;background:#E6DDFF;border:2px solid var(--ink);border-radius:999px;padding:4px 8px}
+.ms-btns{display:flex;gap:6px}
+.ms-btns button{font:800 13px/1 var(--f-body);background:var(--paper);border:2.5px solid var(--ink);border-radius:999px;padding:7px 10px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.ms-card.done .ms-done{background:var(--good);color:#fff}
+.ms-tipline{font:800 15px/1.35 var(--f-body);color:var(--ink-soft)}
+.ms-tipline b{color:var(--ink)}
+.slide .ms-pop{position:absolute;inset:18px 40px;z-index:6;background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);display:flex;flex-direction:column;gap:10px;padding:14px 18px 16px;animation:pop .25s ease}
+.ms-pop[hidden]{display:none}
+.mp-head{display:flex;align-items:center;gap:10px}
+.mp-head .n{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);background:var(--mission);color:#fff;display:grid;place-items:center;font:800 15px/1 var(--f-display)}
+.mp-head b{font:800 22px/1.1 var(--f-display)}
+.mp-head .who{font:900 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;background:#E6DDFF;border:2px solid var(--ink);border-radius:999px;padding:5px 9px}
+.mp-legend{margin-left:auto;display:flex;align-items:center;gap:8px;font:800 13px/1 var(--f-body);color:var(--ink-soft)}
+.mp-legend i{display:inline-block;width:22px;height:14px;border-radius:4px;background:var(--sb-mo);border:1.5px solid var(--sb-mo-d)}
+.mp-legend i.was{opacity:.45}
+.mp-x{flex:none;width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:0 3px 0 var(--ink);font:900 18px/1 var(--f-body);cursor:pointer}
+.mp-goal{margin:0;font:700 15px/1.35 var(--f-body)}
+.mp-code{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start;padding:16px}
+.mp-fit{flex:none;display:flex;gap:44px;align-items:flex-start;transform-origin:top center}
+.mp-code:empty{display:none}
+.mp-code .sb{font-size:15px;min-height:38px}
+.mp-code .sb.hat{min-width:124px}
+.mp-code .was{opacity:.45}
+.mp-code .sbc.was-c > .mouth{border-left-color:color-mix(in srgb,var(--sbc) 45%,#F9F9FB)}
+.mp-code .sbc.was-c > .mouth::before{opacity:.45}
+.mp-tip{margin:0;font:800 15px/1.35 var(--f-body);display:flex;gap:8px;align-items:center}
+.mp-tip:empty{display:none}
+.mp-tip::before{content:"💡"}
+.ms-path{font:800 15px/1.5 var(--f-body)}
+.ms-path span{display:inline-block;background:var(--scr);color:#fff;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;margin:2px 0}
+.ms-bottom{display:flex;align-items:center;gap:14px}
+.ms-bottom .bit-slot{width:58px;flex:none}
+.ms-bottom .bubble{max-width:none;flex:1}
+
+/* ---------- finale ---------- */
+.fin-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.fin-card{height:168px;perspective:900px;background:none;border:0;padding:0;cursor:pointer;position:relative}
+.fin-card .tile-in{border-radius:20px}
+.fin-card.flipped .tile-in{transform:rotateY(180deg)}
+.fin-card .face{flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;border-radius:20px;padding:12px 14px}
+.fin-card .front{background:var(--fc)}
+.fin-card .no{font:900 11px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:4px 8px}
+.fin-card .front h3{font-size:16.5px;line-height:1.2}
+.fin-card .back{background:var(--paper);transform:rotateY(180deg)}
+.fin-card .back p{margin:0;font:800 15px/1.35 var(--f-body)}
+.fin-card .heart{position:absolute;right:10px;bottom:10px;z-index:2;width:40px;height:40px;border-radius:50%;border:3px solid var(--ink);background:#fff;display:none;place-items:center;font:900 20px/1 var(--f-body);color:#E5484D;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.fin-grid.ask .fin-card.flipped .heart{display:grid;animation:wig 1.4s ease-in-out infinite}
+.fin-card.fav .heart{display:grid;background:#E5484D;color:#fff;animation:none}
+.fin-card.fav .face.back{background:#FFE3E6}
+.fin-last{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;height:168px;border:3px dashed var(--ink-soft);border-radius:20px;text-align:center;padding:12px;font:800 16px/1.35 var(--f-body);color:var(--ink-soft)}
+.fin-last b{font:800 30px/1 var(--f-display);color:var(--fin)}
+.fin-bottom{display:flex;align-items:center;gap:18px;background:var(--ink);color:#fff;border-radius:22px;padding:12px 22px;font:800 19px/1.35 var(--f-body)}
+.fin-bottom .bit-slot{width:60px;flex:none}
+
+/* ---------- recap / badge ---------- */
+.rules3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rule{background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.rule .num{width:38px;height:38px;border-radius:50%;background:var(--rc);border:3px solid var(--ink);color:#fff;display:grid;place-items:center;font:800 18px/1 var(--f-display)}
+.rule b{font:800 20px/1.25 var(--f-display);letter-spacing:-.01em}
+.rule span{font:700 17px/1.4 var(--f-body);color:var(--ink-soft)}
+.sites-h{margin:4px 0 0;font:900 13px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.sites{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.site{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.site:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.site b{font:800 17px/1.2 var(--f-body)}
+.site small{font:700 14px/1.3 var(--f-body);color:var(--ink-soft)}
+.site em{align-self:flex-start;font:800 11px/1 var(--f-body);font-style:normal;letter-spacing:.08em;text-transform:uppercase;background:var(--sun);border:2px solid var(--ink);border-radius:999px;padding:4px 8px;margin-top:2px}
+.teaser{display:flex;align-items:center;gap:18px;background:var(--fin);color:#fff;border:3px solid var(--ink);border-radius:22px;padding:12px 22px;font:800 19px/1.35 var(--f-body);box-shadow:0 5px 0 var(--ink)}
+.teaser .bit-slot{width:58px;flex:none}
+.stamps{grid-template-columns:repeat(4,1fr)}
+.rank{align-self:center;font:800 14px/1 var(--f-display);letter-spacing:-.01em;background:var(--mission);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 16px;box-shadow:0 3px 0 var(--ink)}
+.rank.off{background:#E3E8F3;color:var(--ink-soft)}
+.sem{align-self:center;font:900 12px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:#23366B;background:#FFD98A;border:2px solid var(--ink);border-radius:999px;padding:6px 12px;transform:rotate(-3deg)}
+</style>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <a class="home-link" href="../" aria-label="Усі уроки">←<span>Усі уроки</span></a>
+    <button class="brand" id="brandBtn" aria-label="На початок"><span class="brand-bit" data-bit></span><span>Біт відбиває м'ячик</span></button>
+    <nav class="route" id="route" aria-label="Маршрут уроку"><div class="route-fill" id="routeFill"></div></nav>
+  </header>
+
+  <main class="viewport" id="viewport">
+    <div class="deck" id="deck">
+
+      <!-- 0 · PLAY -->
+      <section class="slide dots" data-key="play" data-title="Зіграй!" data-ico="game" style="--c:var(--play)">
+        <button class="btn small ghost reset-link" id="resetTop" hidden data-noswipe>↺ Скинути прогрес</button>
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="game"></span>Урок 7 · Перша гра</span>
+          <h2>Зіграй!</h2>
+          <p class="lead">Це гра, яку ти сьогодні <b>сам</b> зробиш у Scratch. Натисни прапорець і відбивай м’ячик Бітом. Не дай йому впасти в лаву!</p>
+          <ul class="goals" id="plGoals"><li>Натисни зелений прапорець</li><li>Відбий м’ячик 3 рази за одну гру</li><li>Програй хоч раз (так теж треба!)</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="plBubble">Я — ракетка! Веди мене стрілками ← →.</div></div>
+        </div>
+        <div class="scene pl-scene" data-noswipe>
+          <div class="mst" id="plStage"><div class="over" id="plOver"><div><b>Гру закінчено!</b>Натисни ⚑, щоб зіграти ще</div></div></div>
+          <div class="ctl-row">
+            <button class="flagbtn" id="plFlag" aria-label="Зелений прапорець"></button>
+            <button class="key" id="plL" aria-label="Ліворуч">←</button><button class="key" id="plR" aria-label="Праворуч">→</button>
+            <div class="best">рекорд<br><b id="plBest">0</b></div>
+          </div>
+          <div class="secret"><span class="lock" data-ri="lock"></span><span>Скрипт цієї гри — секрет. Сьогодні ти складеш його <b>сам</b>, з блоків, які ми зараз розберемо.</span></div>
+        </div>
+        <template class="theory"><h2>З чого зроблена ця гра?</h2>
+<p>Три спрайти: <b>Біт</b> (ракетка), <b>м’ячик</b> і <b>лава</b>. Тло — наше «місто» з уроку 6.</p>
+<p>Щоб гра ожила, потрібні чотири ідеї. Кожну ми розберемо на окремому слайді:</p>
+<ul><li><b>Завжди</b> — м’ячик летить безперервно.</li><li><b>Напрямок</b> і <b>випадкове число</b> — куди він полетить після удару.</li><li><b>Якщо торкається…</b> — помітити удар і падіння в лаву.</li><li><b>Змінна</b> — рахувати очки.</li></ul>
+<div class="fun"><b>Найперша відеогра</b>Одна з перших відеоігор, «Понг» (1972), була саме такою: дві ракетки й квадратний «м’ячик». Люди стояли в черзі, щоб у неї пограти.</div></template>
+      </section>
+
+      <!-- 1 · FOREVER -->
+      <section class="slide dots" data-key="forever" data-title="Завжди" data-ico="loop" style="--c:var(--loop)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="loop"></span>Цикл без кінця</span>
+          <h2>Завжди</h2>
+          <p class="lead">Блок <b>«завжди»</b> повторює все, що в нього вкладено, <b>знову і знову</b>, поки гру не зупинять. Це цикл, як в уроці 3, тільки без лічильника.</p>
+          <ul class="goals" id="fvGoals"><li>Натисни ⚑ три рази</li><li>Додай блок «завжди» і натисни ⚑</li><li>Додай «якщо на межі, відбити»</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="fvBubble">Комета ледача: робить лише один крок. Натисни ⚑!</div></div>
+        </div>
+        <div class="scene fv-scene" data-noswipe>
+          <div class="fv-top">
+            <div class="mst" id="fvStage"></div>
+            <div class="fv-side">
+              <div class="ctl-row"><button class="flagbtn" id="fvFlag" aria-label="Зелений прапорець"></button><button class="stopbtn" id="fvStop" aria-label="Стоп"></button></div>
+              <div class="drawer"><small>Додай блок</small>
+                <button class="pal" id="fvAddLoop" disabled aria-label="Додати завжди"></button>
+                <button class="pal" id="fvAddBounce" disabled aria-label="Додати якщо на межі, відбити"></button>
+              </div>
+            </div>
+          </div>
+          <div class="code fv-code" id="fvCode"></div>
+        </div>
+        <template class="theory"><h2>Ігровий цикл</h2>
+<p>Майже кожна гра всередині — це один великий цикл «завжди». <b>30 разів на секунду</b> Scratch проходить по всіх скриптах: посунути м’ячик, перевірити, чи він торкнувся стіни, перемалювати сцену.</p>
+<p>Через те що це відбувається так швидко, нам здається, що м’ячик летить плавно. Насправді він стрибає маленькими кроками, як мультик з картинок.</p>
+<h3>«Повторити 10» чи «завжди»?</h3>
+<p><code>повторити 10</code> зупиниться після 10 разів. <code>завжди</code> не зупиниться ніколи, тільки коли натиснуть червону кнопку «стоп» або спрацює блок «зупинити все».</p>
+<div class="fun"><b>Вічний цикл</b>Твій телефон і комп’ютер теж крутять цикли «завжди»: вони весь час чекають, чи не торкнувся ти екрана або клавіші.</div></template>
+      </section>
+
+      <!-- 2 · DIRECTION -->
+      <section class="slide dots" data-key="direction" data-title="Напрямок" data-ico="compass" style="--c:var(--dir)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="compass"></span>Куди летить?</span>
+          <h2>Напрямок</h2>
+          <p class="lead">У Scratch кожен спрайт дивиться в якийсь <b>напрямок</b>: <b>0</b> — вгору, <b>90</b> — праворуч, <b>180</b> — вниз, <b>−90</b> — ліворуч. А кубик <b>«випадкове»</b> щоразу дає нове число.</p>
+          <ul class="goals" id="drGoals"><li>Поверни літачок униз</li><li>Кинь кубик «випадкове» 3 рази</li><li>Запусти літачок: «перемістити на 120 кроків»</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="drBubble">Тисни блоки внизу. Куди дивиться літачок?</div></div>
+        </div>
+        <div class="scene dr-scene" data-noswipe>
+          <div class="mst" id="drStage"><svg class="dial" id="drDial" viewBox="0 0 480 360" aria-hidden="true"></svg><div class="dice" id="drDice">0</div></div>
+          <div class="dr-info"><span>напрямок:</span><b id="drVal">90</b></div>
+          <div class="blk-btns" id="drBtns"></div>
+        </div>
+        <template class="theory"><h2>Чому вгору — це 0?</h2>
+<p>Напрямок у Scratch — це <b>градуси</b>, як на компасі: північ (вгору) — 0, схід (праворуч) — 90, південь (вниз) — 180. Ліворуч — це −90 (або 270, бо повне коло — 360 градусів).</p>
+<h3>Випадкові числа</h3>
+<p>Блок <code>випадкове від −45 до 45</code> щоразу обирає нове число з цього проміжку. Так гра стає <b>непередбачуваною</b>: після удару м’ячик полетить угору, але щоразу трохи в інший бік.</p>
+<div class="fun"><b>Як комп’ютер «кидає кубик»?</b>Справжнього кубика всередині немає. Комп’ютер бере число (наприклад, мілісекунди годинника) і перемішує його за хитрою формулою. Виходить число, яке неможливо вгадати.</div></template>
+      </section>
+
+      <!-- 3 · TOUCH -->
+      <section class="slide dots" data-key="touch" data-title="Торкається" data-ico="hand" style="--c:var(--touch)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="hand"></span>Датчики</span>
+          <h2>Якщо торкається…</h2>
+          <p class="lead">Блакитний блок <b>«торкається…?»</b> — це датчик. Він відповідає <b>так</b> або <b>ні</b>. А блок <b>«якщо… то»</b> виконує свої блоки, лише коли відповідь «так». Як в уроці 4!</p>
+          <ul class="goals" id="tcGoals"><li>Натисни ⚑</li><li>Доведи Біта до зірки</li><li>Наступи на лаву</li></ul>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="tcBubble">Натисни ⚑, а потім тягни мене пальцем або стрілками.</div></div>
+        </div>
+        <div class="scene tc-scene" data-noswipe>
+          <div class="tc-top">
+            <div class="mst" id="tcStage"></div>
+            <div class="tc-side">
+              <button class="flagbtn" id="tcFlag" aria-label="Зелений прапорець"></button>
+              <button class="stopbtn" id="tcStop" aria-label="Стоп"></button>
+              <small class="hint" style="text-align:center">Тягни Біта<br>або стрілки</small>
+            </div>
+          </div>
+          <div class="code tc-code small" id="tcCode"></div>
+        </div>
+        <template class="theory"><h2>Як Scratch знає, що спрайти торкаються?</h2>
+<p>30 разів на секунду Scratch перевіряє: чи <b>накладаються</b> кольорові точки (пікселі) двох спрайтів. Прозорі місця не рахуються, тож торкання дуже точне.</p>
+<p>Блоки з гострими кутами (шестикутники) — це <b>умови</b>. Вони відповідають лише «так» або «ні». Їх вставляють у блоки «якщо… то» і «якщо… то… інакше».</p>
+<h3>Зупинити все</h3>
+<p>Блок <code>зупинити все</code> — як червона кнопка «стоп»: усі скрипти завмирають. Ідеально для «Гру закінчено!».</p>
+<div class="fun"><b>Датчики навколо</b>Автоматичні двері, сенсор на кермі робота-пилососа, екран телефону — усі вони щомиті питають: «Торкаються мене?»</div></template>
+      </section>
+
+      <!-- 4 · VARIABLE -->
+      <section class="slide dots" data-key="variable" data-title="Змінна" data-ico="box" style="--c:var(--var)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="box"></span>Пам’ять гри</span>
+          <h2>Змінна — коробка з числом</h2>
+          <p class="lead"><b>Змінна</b> — це коробка з назвою, у якій гра зберігає число. Наприклад, <b>очки</b>. Число в ній можна <b>змінювати</b> — звідси й назва.</p>
+          <ul class="goals" id="vrGoals"><li>Збери Бітом 5 монеток</li><li>Обнули очки блоком «надати… значення 0»</li></ul>
+          <div class="mk-var">У Scratch: <span>Змінні</span>→<span>Створити змінну</span>→ назва «очки»</div>
+          <div class="say"><span class="bit-slot" data-bit></span><div class="bubble" id="vrBubble">Тягни мене до монетки!</div></div>
+        </div>
+        <div class="scene vr-scene" data-noswipe>
+          <div class="mst" id="vrStage"></div>
+          <div class="vr-bot">
+            <div class="vr-side">
+              <div class="vbox" id="vrBox"><svg viewBox="0 0 140 120" aria-hidden="true"><path d="M10 34 L70 14 L130 34 L130 104 L70 118 L10 104 Z" fill="#FFD7B5" stroke="#16193A" stroke-width="4" stroke-linejoin="round"/><path d="M10 34 L70 52 L130 34 M70 52 V118" fill="none" stroke="#16193A" stroke-width="3"/><path d="M10 34 L-4 20 L58 2 L70 14 M130 34 L144 20 L82 2 L70 14" fill="#FFC08A" stroke="#16193A" stroke-width="3.5" stroke-linejoin="round"/></svg><span class="lbl">очки</span><span class="num" id="vrNum">0</span></div>
+              <small class="hint">це змінна «очки»</small>
+            </div>
+            <div class="vr-blocks" id="vrBlocks"></div>
+          </div>
+        </div>
+        <template class="theory"><h2>Змінні в програмах</h2>
+<p>У кожній грі багато змінних: <b>очки</b>, <b>життя</b>, <b>рівень</b>, <b>швидкість</b>, <b>час</b>. Без них гра нічого б не пам’ятала.</p>
+<p>Два головні блоки:</p>
+<ul><li><code>надати очки значення 0</code> — викинути з коробки старе число й покласти нове. Так рахунок починається з нуля.</li><li><code>змінити очки на 1</code> — додати 1 до того, що вже є.</li></ul>
+<p>Змінні живуть у пам’яті комп’ютера (RAM) — пам’ятаєш блок «RAM» у місті з уроку 2?</p>
+<div class="fun"><b>Монітор</b>Сіро-помаранчева табличка «очки» в куточку сцени Scratch називається <b>монітор</b>. Вона показує, що зараз лежить у коробці. Її можна сховати, прибравши галочку біля змінної.</div></template>
+      </section>
+
+      <!-- 5 · PLAN -->
+      <section class="slide stack dots" data-key="plan" data-title="План гри" data-ico="puzzle" style="--c:var(--plan);gap:12px;padding-top:30px;padding-bottom:26px">
+        <div class="copy" style="gap:10px">
+          <span class="kicker"><span class="k-ico" data-ri="puzzle"></span>Від ідеї до коду</span>
+          <h2>План гри</h2>
+          <p class="lead">Спершу програміст думає, <b>що має статися</b>, а тоді шукає блоки. <b>Торкнись речення, а потім блоку, який це зробить.</b></p>
+        </div>
+        <div class="br-wrap" data-noswipe>
+          <div class="br-col" id="pnLeft"><h3>Що має статися</h3></div>
+          <div class="br-mid">⇄</div>
+          <div class="br-col" id="pnRight"><h3>Блок Scratch</h3></div>
+        </div>
+        <div class="br-bottom"><span class="bit-slot" data-bit></span><span id="pnMsg">Знайди всі шість пар. А як їх скласти в скрипт — вирішиш сам!</span></div>
+        <template class="theory"><h2>Спершу думай, потім код</h2>
+<p>Справжні програмісти не починають одразу з коду. Спершу вони записують звичайними словами, <b>що має робити програма</b>, і ділять велику задачу на маленькі шматочки.</p>
+<p>Наша гра — це шість маленьких задач. Кожна — один-два блоки. Залишилось вирішити, <b>якому спрайту</b> належить кожен блок і <b>в якому порядку</b> їх скласти.</p>
+<div class="fun"><b>Підказка</b>Усе, що робить м’ячик, складається в скрипт м’ячика. Усе, що робить Біт, — у скрипт Біта.</div></template>
+      </section>
+
+      <!-- 6 · MISSION -->
+      <section class="slide stack dots" data-key="mission" data-title="Місія" data-ico="rocket" style="--c:var(--mission);gap:12px;padding-top:28px;padding-bottom:24px">
+        <div class="ms-head">
+          <div class="copy" style="gap:8px;flex:none"><span class="kicker"><span class="k-ico" data-ri="rocket"></span>Практика в Scratch</span><h2>Місія: зроби гру</h2></div>
+          <div class="ms-dl" data-noswipe>
+            <a class="btn small" href="assets/pong-start.sb3" download>⬇ Стартовий проєкт</a>
+            <a class="btn small ghost" href="assets/pong-ready.sb3" download title="Для вчителя">Готова гра</a>
+          </div>
+        </div>
+        <div class="ms-zero"><span class="chip">0</span><span>Вчитель відкриває <b>pong-start.sb3</b>: <b>Файл → Load from your computer</b>. Біт, м’ячик і лава вже на сцені, а <b>скриптів немає жодного</b>. Усе складаєш сам!</span></div>
+        <div class="ms-grid" id="msGrid" data-noswipe></div>
+        <div class="ms-tipline"><b>Застряг?</b> Натисни «Підказка» на картці: побачиш скрипт, який має вийти. Але спершу спробуй сам!</div>
+        <div class="ms-bottom"><span class="bit-slot" data-bit></span><div class="bubble" id="msBubble">Почни з Біта: обери його спрайт унизу праворуч у Scratch.</div></div>
+        <div class="ms-pop" id="msPop" data-noswipe hidden>
+          <div class="mp-head"><span class="n" id="mpN">1</span><b id="mpTitle"></b><span class="who" id="mpWho"></span>
+            <span class="mp-legend"><i></i>додай зараз <i class="was"></i>уже є</span>
+            <button class="mp-x" id="mpX" aria-label="Закрити підказку">✕</button></div>
+          <p class="mp-goal" id="mpGoal"></p>
+          <div class="ms-path" id="mpPath"></div>
+          <div class="code mp-code" id="mpCode"></div>
+          <p class="mp-tip" id="mpTip"></p>
+        </div>
+        <template class="theory"><h2>Підказки до Scratch</h2>
+<ul>
+<li>Скрипти належать <b>спрайту</b>, який обраний унизу праворуч. Щоб писати скрипт м’ячика, спершу клацни на м’ячик у списку спрайтів.</li>
+<li>Блоки шукай за кольором: <b>Керування</b> (помаранчеві) — «завжди», «якщо», «зупинити»; <b>Датчики</b> (блакитні) — «торкається»; <b>Оператори</b> (зелені) — «випадкове»; <b>Змінні</b> (темно-помаранчеві) — «очки».</li>
+<li>Шестикутник «торкається…?» вставляй у гостре віконце блока «якщо».</li>
+<li>Зелений «випадкове» вставляй у біле віконце блока «повернути в напрямку».</li>
+<li>Не виходить? Натисни ⚑ і подивись: що робить гра? А що мала робити?</li>
+</ul>
+<div class="fun"><b>Збережи!</b>Файл → «Вивантажити на ваш комп’ютер». Так твоя гра збережеться файлом.</div></template>
+      </section>
+
+      <!-- 7 · FINALE -->
+      <section class="slide stack dots" data-key="finale" data-title="Семестр" data-ico="trophy" style="--c:var(--fin);gap:14px">
+        <div class="copy" style="gap:10px">
+          <span class="kicker"><span class="k-ico" data-ri="trophy"></span>Фінал семестру</span>
+          <h2>Подорож семестру</h2>
+          <p class="lead">Сім уроків — сім пригод Біта. <b>Торкнись картки й відповідай</b>, а тоді переверни її: чи збігся твій варіант?</p>
+        </div>
+        <div class="fin-grid" id="finGrid" data-noswipe></div>
+        <div class="fin-bottom"><span class="bit-slot" data-bit></span><span id="finMsg">Згадаймо, що ми пройшли разом!</span></div>
+        <template class="theory"><h2>Що ми вивчили</h2>
+<ol>
+<li><b>Інтернет</b>: пакети, IP-адреси, DNS, роутери.</li>
+<li><b>Процесор</b>: алгоритм — послідовність команд.</li>
+<li><b>Цикли</b>: повторення без переписування.</li>
+<li><b>Умови</b>: «якщо… інакше», датчики.</li>
+<li><b>Штучний інтелект</b>: нейрони, ваги, навчання на прикладах.</li>
+<li><b>Scratch</b>: сцена, спрайти, координати, події.</li>
+<li><b>Перша гра</b>: «завжди», датчики, змінні.</li>
+</ol>
+<div class="fun"><b>Для вчителя</b>Спитайте, що було найцікавішим і чого хочеться далі. Це допоможе спланувати наступний семестр.</div></template>
+      </section>
+
+      <!-- 8 · RECAP -->
+      <section class="slide stack" data-key="recap" data-title="Запам’ятай" data-ico="star" style="--c:var(--sun-deep)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="star"></span>Запам’ятай</span>
+          <h2>Три секрети гри</h2>
+        </div>
+        <div class="rules3">
+          <div class="rule" style="--rc:var(--sb-co-d)"><span class="num">1</span><b>Завжди</b><span>Цикл без кінця. Він рухає м’ячик знову й знову, 30 разів на секунду.</span></div>
+          <div class="rule" style="--rc:var(--sb-se-d)"><span class="num">2</span><b>Якщо торкається</b><span>Датчик відповідає «так» чи «ні». Так гра помічає удар і падіння.</span></div>
+          <div class="rule" style="--rc:var(--sb-va-d)"><span class="num">3</span><b>Змінна</b><span>Коробка з назвою й числом: очки, життя, швидкість.</span></div>
+        </div>
+        <div class="teaser"><span class="bit-slot" data-bit></span><span>Семестр пройдено! Ти зробив <b>справжню гру</b>. Покажи її вдома й придумай, як її прокачати.</span></div>
+        <div class="sites-h">Цікаві сайти: дослідити вдома або з дорослими</div>
+        <div class="sites" data-noswipe>
+          <a class="site" href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener"><b>Scratch онлайн</b><small>Редактор у браузері: відкрий свою гру й грай далі</small><em>з дорослими</em></a>
+          <a class="site" href="https://scratch.mit.edu/ideas" target="_blank" rel="noopener"><b>Ідеї Scratch</b><small>Посібники: гра «Понг», лабіринт, гра-ловилка</small><em>англійською</em></a>
+          <a class="site" href="https://scratch.mit.edu/download" target="_blank" rel="noopener"><b>Scratch для комп’ютера</b><small>Програма для Mac і Windows, працює без інтернету</small><em>встановлюють дорослі</em></a>
+        </div>
+      </section>
+
+      <!-- 9 · BADGE -->
+      <section class="slide stack" data-key="badge" data-title="Посвідчення" data-ico="passport" style="--c:var(--bit)">
+        <div class="copy">
+          <span class="kicker"><span class="k-ico" data-ri="passport"></span>Фініш</span>
+          <h2>Твоє посвідчення</h2>
+        </div>
+        <div class="book2" data-noswipe>
+          <div class="pp-left">
+            <h3>Посвідчення програміста</h3>
+            <div class="pp-photo" data-bit></div>
+            <div class="rank off" id="rank">Творець ігор</div>
+            <div class="sem">Семестр 1 пройдено!</div>
+            <div class="pp-field"><label for="ppName">Ім’я програміста</label><input id="ppName" type="text" maxlength="24" placeholder="Напиши своє ім’я"></div>
+            <div class="pp-field"><small>Дата</small><b id="ppDate"></b></div>
+          </div>
+          <div class="pp-right">
+            <div class="pp-right-head"><b>Бейджі уроку</b><span id="ppCount"></span></div>
+            <div class="stamps" id="stamps"></div>
+            <div class="pp-actions"><span class="hint" id="ppHint"></span><button class="btn small ghost" id="resetBtn">Почати знову</button></div>
+          </div>
+        </div>
+        <template class="theory"><h2>Словничок програміста</h2>
+<dl>
+<dt>Цикл «завжди»</dt><dd>Повторює вкладені блоки без кінця, поки гру не зупинять.</dd>
+<dt>Напрямок</dt><dd>Куди дивиться спрайт: 0 — вгору, 90 — праворуч, 180 — вниз, −90 — ліворуч.</dd>
+<dt>Випадкове число</dt><dd>Число, яке комп’ютер обирає сам, щоразу інше.</dd>
+<dt>Датчик</dt><dd>Блок-питання: «торкається?», «натиснута клавіша?». Відповідає «так» або «ні».</dd>
+<dt>Умова</dt><dd>«Якщо… то»: блоки всередині працюють лише тоді, коли відповідь «так».</dd>
+<dt>Змінна</dt><dd>Коробка з назвою, де гра зберігає число: очки, життя, швидкість.</dd>
+<dt>Монітор</dt><dd>Табличка на сцені, що показує значення змінної.</dd>
+</dl></template>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="bottombar">
+    <button class="nav-btn" id="prevBtn">← Назад</button>
+    <div class="where"><span id="whereNum">1 / 10</span><b id="whereTitle">Зіграй!</b></div>
+    <div class="tools">
+      <button class="tool" id="homeBtn" aria-label="На початок"><span data-ri="home"></span><span class="tl">Початок</span></button>
+      <button class="tool" id="soundBtn" aria-label="Звук"></button>
+      <button class="tool" id="passBtn" aria-label="Посвідчення"><span data-ri="passport"></span><span class="tl">Посвідчення</span><span class="count" id="passCount">0/8</span></button>
+      <button class="tool" id="fsBtn" aria-label="Повний екран"><span data-ri="full"></span></button>
+    </div>
+    <button class="nav-btn next" id="nextBtn">Далі →</button>
+  </footer>
+
+  <div class="th-backdrop" id="thBack"></div>
+  <aside class="th-drawer" id="thDrawer" role="dialog" aria-modal="true" aria-label="Детальніше" aria-hidden="true">
+    <div class="th-head"><span class="th-label"><span data-ri="book"></span>Для допитливих</span><button class="th-close" id="thClose" aria-label="Закрити">✕</button></div>
+    <div class="th-body" id="thBody"></div>
+  </aside>
+  <div class="stampfx" id="stampFx" aria-live="polite"></div>
+</div>
+
+<script src="../shared/deck/deck.js"></script>
+<script>
+(function(){
+"use strict";
+const { $, $$, clamp, wait } = Deck;
+
+Object.assign(Deck.RI, {
+  loop: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15"/><path d="M4 20v-5h5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.6 0-4-1.3-5.5-3.5L4 13.8a1.6 1.6 0 0 1 2.6-1.8L8 14"/>',
+  box: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/>',
+  puzzle: '<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/>',
+  rocket: '<path d="M12 3c3 2 5 6 4 11h-8C7 9 9 5 12 3z"/><path d="M8 14l-3 3 3 1M16 14l3 3-3 1"/><path d="M10.5 18.5L12 21l1.5-2.5"/><circle cx="12" cy="9" r="1.6"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4v3h-4z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>'
+});
+
+const D = Deck.create({
+  prefix: "bit-pong:",
+  passport: "badge",
+  stamps: {
+    play:      { label: "ГРА",      c: "#E2632A", ico: "game" },
+    forever:   { label: "ЗАВЖДИ",   c: "#CF8B17", ico: "loop" },
+    direction: { label: "НАПРЯМОК", c: "#2F80ED", ico: "compass" },
+    touch:     { label: "ДАТЧИК",   c: "#2E8EB8", ico: "hand" },
+    variable:  { label: "ЗМІННА",   c: "#DB6E00", ico: "box" },
+    plan:      { label: "ПЛАН",     c: "#1E8F55", ico: "puzzle" },
+    mission:   { label: "МОЯ ГРА",  c: "#E5487B", ico: "rocket" },
+    finale:    { label: "СЕМЕСТР",  c: "#7A5CFA", ico: "trophy" }
+  }
+});
+const { H, Sound, store, stamp, happy, say } = D;
+
+/* Clears stamps, mission marks and name; both reset buttons ask for a second tap first. */
+function armReset(btn, label){
+  let armed = false;
+  btn.addEventListener("click", () => {
+    if (!armed){ armed = true; btn.textContent = "Точно? Натисни ще раз"; setTimeout(() => { armed = false; btn.textContent = label; }, 3000); return; }
+    armed = false; btn.textContent = label;
+    D.clearStamps(); store.set("name", ""); store.set("mission", []); const n = $("#ppName"); if (n) n.value = "";
+    try { location.hash = ""; } catch(_){}
+    location.reload();
+  });
+}
+const hasProgress = () => D.stampCount() > 0 || !!store.get("name", "");
+const slideKey = () => D.slides[D.current()].dataset.key;
+function goalDone(list, i){ const li = $$("li", list)[i]; if (!li || li.classList.contains("done")) return false; li.classList.add("done"); Sound.ding(); return true; }
+const allDone = list => $$("li", list).every(li => li.classList.contains("done"));
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+/* ================= drawings ================= */
+const INK = "#16193A";
+function bitCostume(kind){
+  const eyes = kind === "happy"
+    ? '<path d="M34 72 Q44 60 54 72" fill="none" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round"/><path d="M66 72 Q76 60 86 72" fill="none" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round"/>'
+    : '<ellipse cx="44" cy="70" rx="11.5" ry="13.5" fill="#fff" stroke="' + INK + '" stroke-width="3"/><ellipse cx="76" cy="70" rx="11.5" ry="13.5" fill="#fff" stroke="' + INK + '" stroke-width="3"/><circle cx="48" cy="72" r="6.5" fill="' + INK + '"/><circle cx="80" cy="72" r="6.5" fill="' + INK + '"/><circle cx="50.5" cy="69" r="2.2" fill="#fff"/><circle cx="82.5" cy="69" r="2.2" fill="#fff"/>';
+  const mouth = kind === "happy"
+    ? '<path d="M49 88 Q60 104 71 88 Z" fill="#fff" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>'
+    : '<path d="M51 90 Q60 99 69 90" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
+  const legs = kind === "step"
+    ? '<rect x="40" y="104" width="13" height="16" rx="5" fill="' + INK + '" transform="rotate(25 46 106)"/><rect x="67" y="104" width="13" height="16" rx="5" fill="' + INK + '" transform="rotate(-25 73 106)"/>'
+    : '<rect x="40" y="104" width="13" height="16" rx="5" fill="' + INK + '"/><rect x="67" y="104" width="13" height="16" rx="5" fill="' + INK + '"/>';
+  const lift = kind === "step" ? 4 : kind === "happy" ? 2 : 0;
+  return '<svg viewBox="0 0 120 130" aria-hidden="true"><ellipse cx="60" cy="124" rx="32" ry="5" fill="#16193A" opacity=".15"/>' + legs +
+    '<g transform="translate(0 ' + (-lift) + ')"><line x1="60" y1="31" x2="60" y2="14" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<circle cx="60" cy="11" r="7" fill="' + (kind === "happy" ? "#FFF3B0" : "#FFC93C") + '" stroke="' + INK + '" stroke-width="3"/>' +
+    '<rect x="15" y="30" width="90" height="80" rx="20" fill="#FF8A3D" stroke="' + INK + '" stroke-width="4"/>' +
+    '<path d="M53 32h14v18l-7-4-7 4z" fill="#FFD7B5" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' + eyes +
+    '<ellipse cx="29" cy="88" rx="7" ry="4" fill="#FF5E7E" opacity=".5"/><ellipse cx="91" cy="88" rx="7" ry="4" fill="#FF5E7E" opacity=".5"/>' + mouth + "</g></svg>";
+}
+const BALL_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#FF5E7E" stroke="' + INK + '" stroke-width="3.5"/><path d="M5 17 Q20 26 35 17" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="13" cy="11" r="3.5" fill="#fff" opacity=".8"/></svg>';
+const COMET_SVG = '<svg viewBox="0 0 70 40" aria-hidden="true"><path d="M44 8 C26 8 10 14 2 20 C10 26 26 32 44 32z" fill="#FFC93C" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><path d="M44 13 C32 14 22 17 14 20 C22 23 32 26 44 27z" fill="#FF8A3D"/><circle cx="50" cy="20" r="15" fill="#7CC4FF" stroke="' + INK + '" stroke-width="3.5"/><circle cx="55" cy="16" r="3" fill="' + INK + '"/><path d="M50 25 Q55 28 60 24" fill="none" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const PLANE_SVG = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 2 L52 54 L30 44 L8 54 Z" fill="#fff" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M30 2 L30 44" stroke="' + INK + '" stroke-width="2.5"/><path d="M30 2 L52 54 L30 44 Z" fill="#DDE6FF" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/></svg>';
+const STAR_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l12 28 30 3-23 20 7 30-26-16-26 16 7-30L8 37l30-3z" fill="#FFC93C" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><circle cx="41" cy="50" r="4.5" fill="' + INK + '"/><circle cx="59" cy="50" r="4.5" fill="' + INK + '"/><path d="M42 62 Q50 69 58 62" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/></svg>';
+const COIN_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#FFC93C" stroke="' + INK + '" stroke-width="3.5"/><circle cx="20" cy="20" r="11" fill="none" stroke="#B07A00" stroke-width="2.5"/><text x="20" y="26" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="16" fill="#B07A00">1</text></svg>';
+function lavaSVG(){
+  let d = "M0 10"; for (let x = 0; x < 480; x += 40) d += " Q" + (x + 10) + " 2 " + (x + 20) + " 10 T" + (x + 40) + " 10";
+  return '<svg viewBox="0 0 480 24" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + ' V24 H0z" fill="#FF5E3A" stroke="' + INK + '" stroke-width="3"/><path d="M0 16 H480" stroke="#FFC93C" stroke-width="3" stroke-dasharray="14 22"/></svg>';
+}
+function bdCity(){
+  let s = '<rect width="480" height="360" fill="#E9F0FB"/>';
+  [[60, [0, 150, 190, 330]], [150, [90, 260, 300, 480]], [250, [0, 120, 160, 360]], [320, [220, 400, 440, 480]]].forEach(([y, [a, b, c, d]]) => {
+    s += '<path d="M' + a + " " + y + "H" + b + "L" + c + " " + (y - 24) + "H" + d + '" fill="none" stroke="#C9D5EC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + b + '" cy="' + y + '" r="7" fill="#C9D5EC"/><circle cx="' + c + '" cy="' + (y - 24) + '" r="7" fill="#C9D5EC"/>';
+  });
+  [[30, 280, 90, 56, "#7A5CFA", "CPU"], [370, 20, 90, 56, "#0B8FB0", "RAM"], [360, 230, 96, 48, "#2BAA6B", "DISK"]].forEach(([x, y, w, h, col, t]) => {
+    for (let i = 0; i < Math.floor(w / 18); i++) s += '<rect x="' + (x + 10 + i * 18) + '" y="' + (y - 8) + '" width="6" height="10" rx="2" fill="' + INK + '"/><rect x="' + (x + 10 + i * 18) + '" y="' + (y + h - 2) + '" width="6" height="10" rx="2" fill="' + INK + '"/>';
+    s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="' + col + '" stroke="' + INK + '" stroke-width="4"/><text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 7) + '" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#fff">' + t + "</text>";
+  });
+  return s;
+}
+function bdSpace(){
+  let s = '<rect width="480" height="360" fill="#1B2350"/>';
+  [[30, 40], [90, 120], [160, 30], [220, 90], [300, 50], [420, 30], [450, 140], [60, 250], [140, 320], [260, 300], [390, 330], [340, 190], [20, 170]]
+    .forEach(([x, y], i) => { s += '<circle cx="' + x + '" cy="' + y + '" r="' + (i % 3 + 1.5) + '" fill="#FFF3B0"/>'; });
+  return s;
+}
+function bdPlain(){
+  let s = '<rect width="480" height="360" fill="#fff"/>';
+  for (let x = 40; x < 480; x += 40) s += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="360" stroke="#EEF2FA" stroke-width="2"/>';
+  for (let y = 20; y < 360; y += 40) s += '<line x1="0" y1="' + y + '" x2="480" y2="' + y + '" stroke="#EEF2FA" stroke-width="2"/>';
+  return s;
+}
+const bdSVG = fn => '<svg class="bd" viewBox="0 0 480 360" preserveAspectRatio="none" aria-hidden="true">' + fn() + "</svg>";
+
+/* ================= a tiny Scratch: sprites on a 480×360 stage (centre 0,0; y up; direction 0 = up, 90 = right) ================= */
+function sprite(st, svg, o){
+  const el = document.createElement("span"); el.className = "spr" + (o.cls ? " " + o.cls : ""); el.innerHTML = svg;
+  st.appendChild(el);
+  const s = Object.assign({ el, st, x: 0, y: 0, w: 40, h: 40, dir: 90, spin: null, hit: null, svg }, o);
+  s.draw = () => {
+    const k = st.clientWidth / 480;
+    el.style.width = s.w * k + "px"; el.style.height = s.h * k + "px";
+    el.style.left = ((s.x + 240) * k - s.w * k / 2) + "px"; el.style.top = ((180 - s.y) * k - s.h * k / 2) + "px";
+    el.style.transform = s.spin == null ? "" : "rotate(" + (s.dir + s.spin) + "deg)";
+  };
+  s.look = svg2 => { if (svg2 !== s.svg){ s.svg = svg2; el.innerHTML = svg2; } };
+  s.draw();
+  return s;
+}
+const norm = d => { d = ((d + 180) % 360 + 360) % 360 - 180; return d === -180 ? 180 : d; };
+function moveSteps(s, n){ const r = s.dir * Math.PI / 180; s.x += n * Math.sin(r); s.y += n * Math.cos(r); }
+function fence(s){ s.x = clamp(s.x, -240 + s.w / 2, 240 - s.w / 2); s.y = clamp(s.y, -180 + s.h / 2, 180 - s.h / 2); }
+/* «якщо на межі, відбити»: reflect the direction off whichever edge the sprite crossed. */
+function bounce(s){
+  const r = s.dir * Math.PI / 180; let dx = Math.sin(r), dy = Math.cos(r), hit = false;
+  if (s.x - s.w / 2 < -240){ dx = Math.abs(dx); hit = true; } else if (s.x + s.w / 2 > 240){ dx = -Math.abs(dx); hit = true; }
+  if (s.y - s.h / 2 < -180){ dy = Math.abs(dy); hit = true; } else if (s.y + s.h / 2 > 180){ dy = -Math.abs(dy); hit = true; }
+  if (hit){ s.dir = norm(Math.round(Math.atan2(dx, dy) * 180 / Math.PI)); fence(s); }
+  return hit;
+}
+const box = s => { const h = s.hit || {}; return { x: s.x + (h.ox || 0), y: s.y + (h.oy || 0), w: h.w || s.w, h: h.h || s.h }; };
+function touching(a, b){ const p = box(a), q = box(b); return Math.abs(p.x - q.x) < (p.w + q.w) / 2 && Math.abs(p.y - q.y) < (p.h + q.h) / 2; }
+const BIT_HIT = { w: 70, h: 70, oy: -6 };
+const bitSprite = (st, o) => sprite(st, bitCostume("stand"), Object.assign({ w: 96, h: 104, hit: BIT_HIT }, o));
+/* Speech bubble that follows a sprite. */
+function speaker(st){
+  const b = document.createElement("div"); b.className = "say-b"; st.appendChild(b);
+  let who = null;
+  const place = () => {
+    if (!who) return; const k = st.clientWidth / 480, flip = who.x > 40;
+    b.classList.toggle("flip", flip);
+    b.style.left = (who.x + 240 + (flip ? -1 : 1) * who.w * .25) * k + "px"; b.style.top = (180 - who.y - who.h * .42) * k + "px";
+  };
+  return { say(s, t){ who = s; b.textContent = t || ""; b.classList.toggle("on", !!t); place(); }, place };
+}
+/* Fixed 30 ticks per second, like Scratch. */
+function ticker(step){
+  let raf = 0, last = 0, acc = 0, on = false;
+  function frame(t){
+    if (!on) return;
+    if (!last) last = t;
+    acc += Math.min(100, t - last); last = t;
+    let n = 0; while (on && acc >= 1000 / 30 && n < 3){ step(); acc -= 1000 / 30; n++; }
+    if (n === 3) acc = 0;
+    if (on) raf = requestAnimationFrame(frame);
+  }
+  return { start(){ if (on) return; on = true; last = 0; acc = 0; raf = requestAnimationFrame(frame); }, stop(){ on = false; cancelAnimationFrame(raf); }, get on(){ return on; } };
+}
+/* Pointer drag of a sprite anywhere on the stage (Scratch units, clamped). */
+function dragOnStage(st, onMove, onEnd){
+  let drag = false;
+  const at = ev => { const r = st.getBoundingClientRect(), k = 480 / r.width; return { x: (ev.clientX - r.left) * k - 240, y: 180 - (ev.clientY - r.top) * k }; };
+  st.addEventListener("pointerdown", ev => { if (ev.target.closest("button")) return; ev.preventDefault(); st.setPointerCapture(ev.pointerId); drag = true; Sound.unlock(); onMove(at(ev), true); });
+  st.addEventListener("pointermove", ev => { if (drag) onMove(at(ev), false); });
+  const end = () => { if (!drag) return; drag = false; if (onEnd) onEnd(); };
+  st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
+}
+function onResize(st, fn){ if (window.ResizeObserver) new ResizeObserver(fn).observe(st); }
+
+/* Arrow keys on game slides drive the stage instead of turning slides. */
+const KEYS = {};
+["keydown", "keyup"].forEach(type => window.addEventListener(type, ev => {
+  const h = KEYS[slideKey()];
+  if (!h || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(ev.key)) return;
+  if (ev.target.closest && ev.target.closest("input")) return;
+  ev.preventDefault(); ev.stopPropagation();
+  h(ev.key, type === "keydown", ev.repeat);
+}, true));
+
+/* ================= Scratch-like blocks ================= */
+const FLAG_SVG = '<svg viewBox="0 0 24 24"><path d="M5 22V4" stroke="#45993D" stroke-width="2.4" stroke-linecap="round"/><path d="M5.5 4.5c4-2 6 2 10 0s4 0 4 0v9s-1-1-4 0-6-2-10 0z" fill="#4CBF56" stroke="#45993D" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const STOP_SVG = '<svg viewBox="0 0 24 24"><polygon points="8,2 16,2 22,8 22,16 16,22 8,22 2,16 2,8" fill="#EC5959" stroke="#B84848" stroke-width="1.6"/></svg>';
+/* {10} → white input, [Біт] → dropdown, «se:…» → condition hexagon, ‹op:…› → round reporter, ⚑ → green flag */
+function sbText(t){
+  return t.replace(/«(\w\w):([^»]*)»|‹(\w\w):([^›]*)›|\{([^}]*)\}|\[([^\]]*)\]|⚑/g, (m, hk, ht, rk, rt, a, b) =>
+    hk ? '<span class="hex k-' + hk + '">' + sbText(ht) + "</span>"
+    : rk ? '<span class="rnd k-' + rk + '">' + sbText(rt) + "</span>"
+    : a != null ? '<span class="in">' + a + "</span>"
+    : b != null ? '<span class="dd">' + b + "</span>" : FLAG_SVG);
+}
+const sb = (k, t, extra) => '<div class="sb k-' + k + (extra ? " " + extra : "") + '">' + sbText(t) + "</div>";
+const hat = t => sb("ev", t, "hat");
+const cb = (head, inner, id) => '<div class="sbc k-co"' + (id ? ' id="' + id + '"' : "") + ">" + sb("co", head, "top") + '<div class="mouth">' + inner + '</div><div class="foot"></div></div>';
+const stack = (html, id) => '<div class="sbs"' + (id ? ' id="' + id + '"' : "") + ">" + html + "</div>";
+const B = {
+  flag: () => hat("коли ⚑ натиснуто"),
+  key: k => hat("коли клавішу [стрілка " + k + "] натиснуто"),
+  goto: (x, y) => sb("mo", "перемістити в x: {" + x + "} y: {" + y + "}"),
+  move: n => sb("mo", "перемістити на {" + n + "} кроків"),
+  edge: () => sb("mo", "якщо на межі, відбити"),
+  point: v => sb("mo", "повернути в напрямку {" + v + "}"),
+  pointRnd: () => sb("mo", "повернути в напрямку ‹op:випадкове від {-45} до {45}›"),
+  chx: n => sb("mo", "змінити x на {" + n + "}"),
+  say: (t, s) => sb("lo", "говорити {" + t + "}" + (s ? " {" + s + "} сек" : "")),
+  setVar: () => sb("va", "надати [очки] значення {0}"),
+  chVar: () => sb("va", "змінити [очки] на {1}"),
+  stopAll: () => sb("co", "зупинити [все]", "end"),
+  forever: (inner, id) => cb("завжди", inner, id),
+  ifTouch: (what, inner, id) => cb("якщо «se:торкається [" + what + "] ?» то", inner, id)
+};
+
+/* ================= 0 · play: the finished game (script hidden) ================= */
+H.play = (function(){
+  let el, st, bit, ball, lava, talk, mon, score = 0, best = 0, hits = 0, L = false, R = false, happyT = 0, stepT = 0;
+  const T = ticker(step);
+  function setScore(v){ score = v; $("b", mon).textContent = v; mon.classList.remove("bump"); void mon.offsetWidth; mon.classList.add("bump"); }
+  function start(){
+    Sound.ding(); $("#plOver").classList.remove("on"); talk.say(null, "");
+    setScore(0); hits = 0;
+    bit.x = 0; bit.y = -120; bit.draw();
+    Object.assign(ball, { x: 0, y: 100, dir: 150 }); ball.draw();
+    T.start();
+    if (goalDone($("#plGoals"), 0)) say(el, "Лови м’ячик! Стрілки ← → або кнопки під сценою.");
+    check();
+  }
+  function step(){
+    const moving = L !== R;
+    if (L) bit.x -= 12; if (R) bit.x += 12;
+    bit.x = clamp(bit.x, -200, 200);
+    if (happyT > 0){ happyT--; bit.look(bitCostume("happy")); }
+    else bit.look(bitCostume(moving && (stepT++ >> 2) % 2 ? "step" : "stand"));
+    bit.draw();
+    moveSteps(ball, 8); bounce(ball);
+    if (touching(ball, bit)){
+      ball.dir = rnd(-45, 45); moveSteps(ball, 15);
+      setScore(score + 1); hits++; happyT = 8; Sound.pop();
+      if (score > best){ best = score; $("#plBest").textContent = best; }
+      if (hits === 3 && goalDone($("#plGoals"), 1)) say(el, "Три удари! Ти вже майже чемпіон.");
+    }
+    ball.draw();
+    if (touching(ball, lava)){
+      T.stop(); Sound.buzz(); talk.say(ball, "Гру закінчено!");
+      setTimeout(() => $("#plOver").classList.add("on"), 700);
+      if (goalDone($("#plGoals"), 2)) say(el, "Бу-бух у лаву! Але гравці вчаться саме так. Ще раз?");
+      check();
+    }
+  }
+  function check(){ if (allDone($("#plGoals"))){ happy(el); stamp("play"); setTimeout(() => say(el, "Круто! А тепер розберемо, з яких блоків ця гра зроблена."), 1600); } }
+  function hold(btn, side){
+    const set = v => { if (side < 0) L = v; else R = v; btn.classList.toggle("down", v); };
+    btn.addEventListener("pointerdown", ev => { ev.preventDefault(); btn.setPointerCapture(ev.pointerId); Sound.unlock(); set(true); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => btn.addEventListener(t, () => set(false)));
+  }
+  function layout(){ [bit, ball, lava].forEach(s => s.draw()); talk.place(); }
+  return {
+    init(e){
+      el = e; st = $("#plStage");
+      st.insertAdjacentHTML("afterbegin", bdSVG(bdCity));
+      lava = sprite(st, lavaSVG(), { x: 0, y: -172, w: 480, h: 16 });
+      bit = bitSprite(st, { x: 0, y: -120 });
+      ball = sprite(st, BALL_SVG, { x: 0, y: 100, w: 30, h: 30, dir: 150 });
+      talk = speaker(st);
+      st.insertAdjacentHTML("beforeend", '<div class="mon">очки <b>0</b></div>'); mon = $(".mon", st);
+      $("#plFlag").innerHTML = FLAG_SVG; $("#plFlag").addEventListener("click", start);
+      hold($("#plL"), -1); hold($("#plR"), 1);
+      dragOnStage(st, p => { bit.x = clamp(p.x, -200, 200); if (!T.on) bit.draw(); });
+      KEYS.play = (k, down) => {
+        if (k === "ArrowLeft"){ L = down; $("#plL").classList.toggle("down", down); }
+        if (k === "ArrowRight"){ R = down; $("#plR").classList.toggle("down", down); }
+        if (!T.on && down && (k === "ArrowLeft" || k === "ArrowRight")){ bit.x = clamp(bit.x + (k === "ArrowLeft" ? -12 : 12), -200, 200); bit.draw(); }
+      };
+      onResize(st, layout);
+    },
+    enter(){ $("#resetTop").hidden = !hasProgress(); layout(); },
+    leave(){ T.stop(); L = R = false; }
+  };
+})();
+
+/* ================= 1 · forever: one step → loop → loop with bounce ================= */
+H.forever = (function(){
+  let el, st, comet, level = 0, presses = 0, bounces = 0, stuck = 0;
+  const T = ticker(step);
+  function code(){
+    const inner = B.move(10) + (level >= 2 ? B.edge() : "");
+    $("#fvCode").innerHTML = stack(B.flag() + (level === 0 ? B.move(10) : B.forever(inner, "fvLoop")), "fvScript");
+  }
+  function glow(on){ const n = $("#fvLoop") || $("#fvScript"); if (n) n.classList.toggle("run", on); }
+  function step(){
+    const ox = comet.x, oy = comet.y;
+    moveSteps(comet, 10);
+    if (level >= 2){ if (bounce(comet)){ bounces++; Sound.click(); if (bounces === 3 && goalDone($("#fvGoals"), 2)){ say(el, "Літає вічно! «Завжди» повторює і крок, і перевірку межі."); happy(el); stamp("forever"); } } }
+    else fence(comet);
+    comet.draw();
+    if (level === 1 && Math.abs(comet.x - ox) < .5 && Math.abs(comet.y - oy) < .5){
+      if (++stuck === 8){ say(el, "Цикл працює, а комета вперлася в межу! Додай «якщо на межі, відбити»."); $("#fvAddBounce").disabled = false; }
+    }
+  }
+  function flag(){
+    Sound.ding(); Sound.unlock();
+    if (level === 0){
+      $("#fvScript").classList.add("run"); setTimeout(() => $("#fvScript") && $("#fvScript").classList.remove("run"), 220);
+      moveSteps(comet, 10); fence(comet); comet.draw();
+      presses++;
+      say(el, presses < 3 ? "Один крок — і все. Ще раз!" : "Втомився натискати? Додай блок «завжди»!");
+      if (presses === 3){ goalDone($("#fvGoals"), 0); $("#fvAddLoop").disabled = false; }
+      return;
+    }
+    stuck = 0; T.start(); glow(true);
+    if (level === 1 && goalDone($("#fvGoals"), 1)) say(el, "Летить сама! «Завжди» робить крок знову і знову…");
+  }
+  function stopAll(){ T.stop(); glow(false); Sound.click(); }
+  return {
+    init(e){
+      el = e; st = $("#fvStage");
+      st.insertAdjacentHTML("afterbegin", bdSVG(bdSpace));
+      comet = sprite(st, COMET_SVG, { x: -160, y: -70, w: 70, h: 40, dir: 60, spin: -90 });
+      $("#fvFlag").innerHTML = FLAG_SVG; $("#fvStop").innerHTML = STOP_SVG;
+      $("#fvFlag").addEventListener("click", flag); $("#fvStop").addEventListener("click", stopAll);
+      $("#fvAddLoop").innerHTML = cb("завжди", "", null);
+      $("#fvAddBounce").innerHTML = B.edge();
+      $("#fvAddLoop").addEventListener("click", () => {
+        if (level !== 0) return; level = 1; $("#fvAddLoop").classList.add("used"); $("#fvAddLoop").disabled = true; code(); Sound.pop();
+        say(el, "Крок тепер усередині «завжди». Натисни ⚑!");
+      });
+      $("#fvAddBounce").addEventListener("click", () => {
+        if (level !== 1) return; const was = T.on; level = 2; $("#fvAddBounce").classList.add("used"); $("#fvAddBounce").disabled = true; code(); Sound.pop(); glow(was);
+        say(el, was ? "Дивись: блок додано просто під час гри!" : "Тепер натисни ⚑.");
+      });
+      code(); onResize(st, () => comet.draw());
+    },
+    enter(){ comet.draw(); },
+    leave(){ T.stop(); glow(false); }
+  };
+})();
+
+/* ================= 2 · direction: dial, random, fly ================= */
+H.direction = (function(){
+  let el, st, plane, rolls = 0, busy = false;
+  function dial(){
+    let s = '<g transform="translate(240 180)">';
+    s += '<path d="M0 0 L' + (-130 * Math.sin(Math.PI / 4)) + " " + (-130 * Math.cos(Math.PI / 4)) + ' A130 130 0 0 1 ' + (130 * Math.sin(Math.PI / 4)) + " " + (-130 * Math.cos(Math.PI / 4)) + ' Z" fill="#59C059" opacity=".2"/>';
+    s += '<circle r="130" fill="none" stroke="#C9D5EC" stroke-width="4" stroke-dasharray="4 10"/>';
+    for (let a = 0; a < 360; a += 45) { const r = a * Math.PI / 180; s += '<line x1="' + 118 * Math.sin(r) + '" y1="' + -118 * Math.cos(r) + '" x2="' + 142 * Math.sin(r) + '" y2="' + -142 * Math.cos(r) + '" stroke="#9AA6C6" stroke-width="3" stroke-linecap="round"/>'; }
+    [[0, "0 ↑"], [90, "90 →"], [180, "180 ↓"], [-90, "← −90"]].forEach(([a, t]) => {
+      const r = a * Math.PI / 180, x = 162 * Math.sin(r), y = -162 * Math.cos(r) + 6;
+      s += '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="17" fill="#16193A">' + t + "</text>";
+    });
+    s += '<text x="0" y="-92" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="12" fill="#389438">випадкове −45…45</text>';
+    return s + "</g>";
+  }
+  function turn(v){ plane.dir = norm(v); plane.draw(); $("#drVal").textContent = plane.dir; Sound.click(); }
+  async function fly(){
+    if (busy) return; busy = true; Sound.whoosh();
+    for (let i = 0; i < 12; i++){ moveSteps(plane, 10); plane.draw(); await wait(1000 / 30); }
+    await wait(700);
+    plane.el.style.opacity = "0"; await wait(200);
+    plane.x = 0; plane.y = 0; plane.draw(); await wait(50); plane.el.style.opacity = "1";
+    busy = false;
+  }
+  const BTN = [
+    { html: () => B.point(0), go: () => turn(0) },
+    { html: () => B.point(90), go: () => turn(90) },
+    { html: () => B.point(180), go: () => { turn(180); if (goalDone($("#drGoals"), 0)) say(el, "180 — вниз! Як м’ячик на початку гри."); } },
+    { html: () => B.point(-90), go: () => turn(-90) },
+    { html: () => B.pointRnd(), go: () => {
+        const v = rnd(-45, 45), d = $("#drDice"); d.textContent = v; d.classList.remove("on"); void d.offsetWidth; d.classList.add("on");
+        clearTimeout(d._t); d._t = setTimeout(() => d.classList.remove("on"), 1400);
+        turn(v); rolls++;
+        if (rolls === 3 && goalDone($("#drGoals"), 1)) say(el, "Щоразу інше число, але завжди вгору! Так полетить м’ячик після удару Біта.");
+        else if (rolls < 3) say(el, "Випало " + v + ". Кинь ще!");
+      } },
+    { html: () => B.move(120), go: () => { fly(); if (Math.abs(plane.dir) <= 45 && rolls > 0 && goalDone($("#drGoals"), 2)){ say(el, "Полетів! Напрямок каже, куди, а «перемістити» — як далеко."); } else if (!$$("#drGoals li")[2].classList.contains("done")) say(el, "Полетів! А тепер кинь кубик і запусти ще раз."); } }
+  ];
+  return {
+    init(e){
+      el = e; st = $("#drStage");
+      st.insertAdjacentHTML("afterbegin", bdSVG(bdPlain));
+      $("#drDial").innerHTML = dial();
+      plane = sprite(st, PLANE_SVG, { x: 0, y: 0, w: 60, h: 60, dir: 90, spin: 0, cls: "turn" });
+      plane.el.style.transition = "transform .35s cubic-bezier(.3,1.3,.5,1), opacity .2s";
+      $("#drBtns").innerHTML = BTN.map((b, i) => '<button data-i="' + i + '">' + b.html() + "</button>").join("");
+      $$("#drBtns button").forEach(b => b.addEventListener("click", () => { Sound.unlock(); BTN[b.dataset.i].go(); check(); }));
+      onResize(st, () => plane.draw());
+    },
+    enter(){ plane.draw(); }
+  };
+  function check(){ if (allDone($("#drGoals"))){ happy(el); stamp("direction"); } }
+})();
+
+/* ================= 3 · touch: sensors in a forever loop ================= */
+H.touch = (function(){
+  let el, st, bit, star, lava, talk, busy = 0, keys = {}, hot = false;
+  const T = ticker(step);
+  function code(){
+    $("#tcCode").innerHTML = stack(B.flag() + B.goto(0, 0) + B.forever(
+      B.ifTouch("Зірка", B.say("Ура!", 1), "tcIfStar") + B.ifTouch("Лава", B.say("Гаряче!", 1) + B.stopAll(), "tcIfLava"), "tcLoop"), "tcScript");
+  }
+  const hex = id => $("#" + id + " .hex");
+  function sense(){
+    const a = touching(bit, star), b = touching(bit, lava);
+    hex("tcIfStar").classList.toggle("yes", a); hex("tcIfLava").classList.toggle("yes", b);
+    return [a, b];
+  }
+  function step(){
+    if (keys.ArrowLeft) bit.x -= 8; if (keys.ArrowRight) bit.x += 8; if (keys.ArrowUp) bit.y += 8; if (keys.ArrowDown) bit.y -= 8;
+    bit.x = clamp(bit.x, -200, 200); bit.y = clamp(bit.y, -150, 95); bit.draw(); talk.place();
+    const [a, b] = sense();
+    if (busy > 0){ busy--; if (!busy){ talk.say(bit, ""); if (hot){ hot = false; stopAll(); } } return; }
+    if (a){ talk.say(bit, "Ура!"); busy = 30; bit.look(bitCostume("happy")); Sound.ding(); if (goalDone($("#tcGoals"), 1)) say(el, "«Торкається зірки?» — так! І блоки всередині «якщо» спрацювали."); check(); return; }
+    bit.look(bitCostume("stand"));
+    if (b){ talk.say(bit, "Гаряче!"); busy = 30; hot = true; Sound.buzz(); if (goalDone($("#tcGoals"), 2)) say(el, "Лава! «Зупинити все» вимикає всі скрипти, як кнопка стоп."); check(); }
+  }
+  function stopAll(){ T.stop(); busy = 0; $("#tcLoop").classList.remove("run"); talk.say(bit, ""); }
+  function flag(){
+    Sound.ding(); bit.x = 0; bit.y = 0; bit.draw(); busy = 0; talk.say(bit, "");
+    T.start(); $("#tcLoop").classList.add("run");
+    if (goalDone($("#tcGoals"), 0)) say(el, "Цикл крутиться й питає датчики. Тягни мене до зірки!");
+  }
+  function check(){ if (allDone($("#tcGoals"))){ happy(el); stamp("touch"); } }
+  return {
+    init(e){
+      el = e; st = $("#tcStage");
+      st.insertAdjacentHTML("afterbegin", bdSVG(bdCity));
+      lava = sprite(st, lavaSVG(), { x: 0, y: -172, w: 480, h: 16 });
+      star = sprite(st, STAR_SVG, { x: 150, y: 70, w: 64, h: 64, hit: { w: 44, h: 44 } });
+      bit = bitSprite(st, { x: 0, y: 0, w: 86, h: 93, hit: { w: 62, h: 62, oy: -5 } });
+      talk = speaker(st);
+      code();
+      $("#tcFlag").innerHTML = FLAG_SVG; $("#tcStop").innerHTML = STOP_SVG;
+      $("#tcFlag").addEventListener("click", flag); $("#tcStop").addEventListener("click", () => { Sound.click(); stopAll(); });
+      dragOnStage(st, p => { bit.x = clamp(p.x, -200, 200); bit.y = clamp(p.y, -150, 95); bit.draw(); talk.place(); if (!T.on) sense(); });
+      KEYS.touch = (k, down) => { keys[k] = down; if (!T.on && down){ const d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[k]; bit.x = clamp(bit.x + d[0], -200, 200); bit.y = clamp(bit.y + d[1], -150, 95); bit.draw(); sense(); } };
+      onResize(st, () => { [bit, star, lava].forEach(s => s.draw()); talk.place(); });
+    },
+    enter(){ [bit, star, lava].forEach(s => s.draw()); },
+    leave(){ stopAll(); keys = {}; }
+  };
+})();
+
+/* ================= 4 · variable: collect coins, reset with «надати» ================= */
+H.variable = (function(){
+  let el, st, bit, coin, mon, val = 0, total = 0;
+  function show(){
+    $("#vrNum").textContent = val; $("b", mon).textContent = val;
+    [$("#vrBox"), mon].forEach(n => { n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump"); });
+  }
+  function glow(id){ const n = $("#" + id); n.classList.add("run"); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove("run"), 400); }
+  function placeCoin(){
+    do { coin.x = rnd(-200, 200); coin.y = rnd(-140, 140); } while (Math.hypot(coin.x - bit.x, coin.y - bit.y) < 120);
+    coin.draw();
+  }
+  function test(){
+    if (!touching(bit, coin)) return;
+    val++; total++; show(); glow("vrCh"); Sound.ding();
+    const fx = document.createElement("span"); fx.className = "plus1"; fx.textContent = "+1";
+    const k = st.clientWidth / 480; fx.style.left = (coin.x + 240) * k + "px"; fx.style.top = (180 - coin.y) * k - 20 + "px"; st.appendChild(fx); setTimeout(() => fx.remove(), 700);
+    placeCoin();
+    if (total === 5 && goalDone($("#vrGoals"), 0)) say(el, "П’ять! Щоразу «змінити очки на 1» додає одиничку в коробку. А як почати з нуля?");
+    else if (total < 5) say(el, "Очки: " + val + ". Ще!");
+    check();
+  }
+  function reset(){
+    glow("vrSet"); Sound.pop();
+    if (val === 0){ say(el, "У коробці й так 0. Спершу збери монетки!"); return; }
+    val = 0; show();
+    if (goalDone($("#vrGoals"), 1)) say(el, "«Надати… значення 0» викидає старе число й кладе нуль. Так починається кожна гра!");
+    check();
+  }
+  function check(){ if (allDone($("#vrGoals"))){ happy(el); stamp("variable"); } }
+  return {
+    init(e){
+      el = e; st = $("#vrStage");
+      st.insertAdjacentHTML("afterbegin", bdSVG(bdCity));
+      bit = bitSprite(st, { x: -120, y: -60, w: 80, h: 87, hit: { w: 58, h: 58, oy: -5 } });
+      coin = sprite(st, COIN_SVG, { x: 120, y: 60, w: 40, h: 40 });
+      st.insertAdjacentHTML("beforeend", '<div class="mon">очки <b>0</b></div>'); mon = $(".mon", st);
+      $("#vrBlocks").innerHTML = '<button id="vrSetBtn" aria-label="Надати очки значення 0">' + stack(B.setVar(), "vrSet") + '</button><span class="hint">коли зібрав монетку:</span>' + stack(B.chVar(), "vrCh");
+      $("#vrSetBtn").addEventListener("click", reset);
+      dragOnStage(st, p => { bit.x = clamp(p.x, -200, 200); bit.y = clamp(p.y, -140, 140); bit.draw(); test(); });
+      KEYS.variable = (k, down) => { if (!down) return; const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[k]; bit.x = clamp(bit.x + d[0], -200, 200); bit.y = clamp(bit.y + d[1], -140, 140); bit.draw(); test(); };
+      onResize(st, () => { bit.draw(); coin.draw(); });
+    },
+    enter(){ bit.draw(); coin.draw(); }
+  };
+})();
+
+/* ================= 5 · plan: «what should happen» ↔ block ================= */
+H.plan = (function(){
+  const PAIRS = [
+    { em: "🎬", t: "На старті очки — нуль", block: () => B.setVar(), c: "#DB6E00" },
+    { em: "🔁", t: "М’ячик весь час летить", block: () => cb("завжди", B.move(8)), c: "#CF8B17" },
+    { em: "🧱", t: "Від стін відскакує", block: () => B.edge(), c: "#3373CC" },
+    { em: "🏓", t: "Біт відбив — м’ячик летить угору", block: () => B.pointRnd(), c: "#389438" },
+    { em: "⭐", t: "За кожне відбиття +1 очко", block: () => B.chVar(), c: "#FF8C1A" },
+    { em: "🌋", t: "Упав у лаву — кінець гри", block: () => cb("якщо «se:торкається [Лава] ?» то", B.stopAll()), c: "#2E8EB8" }
+  ];
+  let el, sel = null, found = 0;
+  function pick(card){
+    if (card.classList.contains("ok")) return;
+    Sound.click();
+    if (!sel || sel.dataset.side === card.dataset.side){ if (sel) sel.classList.remove("sel"); sel = card; card.classList.add("sel"); return; }
+    const a = sel, b = card; a.classList.remove("sel"); sel = null;
+    if (a.dataset.i === b.dataset.i){
+      const p = PAIRS[a.dataset.i]; found++;
+      [a, b].forEach(n => { n.classList.add("ok"); n.style.setProperty("--pc", p.c); $(".pin", n).textContent = found; });
+      Sound.ding();
+      $("#pnMsg").textContent = found < PAIRS.length ? "Так! Знайдено " + found + " з " + PAIRS.length + "." : "Усі шість! Тепер ти знаєш, з яких шматочків складеш гру. У якому порядку — вирішиш сам.";
+      if (found === PAIRS.length){ happy(el); stamp("plan"); }
+    } else {
+      [a, b].forEach(n => { n.classList.remove("bad"); void n.offsetWidth; n.classList.add("bad"); });
+      Sound.buzz(); $("#pnMsg").textContent = "Не та пара. Що саме робить цей блок?";
+    }
+  }
+  return {
+    init(e){
+      el = e;
+      $("#pnLeft").insertAdjacentHTML("beforeend", PAIRS.map((p, i) => '<button class="br-card" data-side="l" data-i="' + i + '"><span class="em">' + p.em + "</span>" + p.t + '<span class="pin"></span></button>').join(""));
+      $("#pnRight").insertAdjacentHTML("beforeend", [3, 0, 5, 2, 4, 1].map(i => '<button class="br-card" data-side="r" data-i="' + i + '">' + PAIRS[i].block() + '<span class="pin"></span></button>').join(""));
+      $$(".br-card", el).forEach(c => c.addEventListener("click", () => pick(c)));
+    }
+  };
+})();
+
+/* ================= 6 · mission: goals in real Scratch, blocks only as a hint ================= */
+H.mission = (function(){
+  /* Hint scripts: blocks added at this step are bright, blocks from earlier steps are faded ("was"). */
+  const was = h => h.replace('class="sb ', 'class="sb was ');
+  const cbWas = (head, inner) => '<div class="sbc k-co was-c">' + was(sb("co", head, "top")) + '<div class="mouth">' + inner + '</div><div class="foot was"></div></div>';
+  function ball(i){        // the ball's script once card i (1-based) is done; 7 = bonus
+    const o = (n, h) => n < i ? was(h) : h;
+    const c = (n, head, inner) => n < i ? cbWas(head, inner) : cb(head, inner);
+    const hit = o(3, B.pointRnd()) + (i >= 4 ? o(4, B.chVar()) : "") + (i >= 7 ? sb("va", "змінити [швидкість] на {1}") : "") + o(3, B.move(15));
+    const loop = (i >= 7 ? sb("mo", "перемістити на ‹va:швидкість› кроків") : o(2, B.move(8))) + o(2, B.edge())
+      + (i >= 3 ? c(3, "якщо «se:торкається [Біт] ?» то", hit) : "")
+      + (i >= 5 ? c(5, "якщо «se:торкається [Лава] ?» то", o(5, B.say("Гру закінчено!", 2)) + o(5, B.stopAll())) : "");
+    return stack(o(2, B.flag()) + (i >= 7 ? sb("va", "надати [швидкість] значення {8}") : "") + (i >= 4 ? o(4, B.setVar()) : "")
+      + o(2, B.goto(0, 100)) + o(2, B.point(150)) + c(2, "завжди", loop));
+  }
+  const STEPS = [
+    { t: "Біт-ракетка", who: "Спрайт Біт", goal: "На старті Біт стає внизу (x: 0, y: −120) і ходить стрілками ← →.",
+      code: () => stack(B.flag() + B.goto(0, -120)) + stack(B.key("ліворуч") + B.chx(-15)) + stack(B.key("праворуч") + B.chx(15)),
+      tip: "Три окремі скрипти, і всі — у спрайті Біт. Кожен починається з жовтого блока «коли…»." },
+    { t: "М’ячик летить", who: "Спрайт М’ячик", goal: "На старті м’ячик з’являється вгорі, дивиться вниз (150) і літає, відскакуючи від стін.",
+      code: () => ball(2), tip: "Спершу клацни на спрайт М’ячик унизу праворуч. «Перемістити» і «відбити» лежать усередині «завжди»." },
+    { t: "Біт відбиває", who: "Спрайт М’ячик", goal: "Торкнувся Біта — м’ячик летить угору, трохи вбік.",
+      code: () => ball(3), tip: "Шестикутник «торкається» — у гостре віконце «якщо», зелений «випадкове» — у біле віконце «повернути»." },
+    { t: "Очки", who: "Змінна", goal: "Створи змінну «очки». На старті — 0, за кожне відбиття — плюс 1.",
+      path: '<span>Змінні</span> → <span>Створити змінну</span> → «очки» → <span>Гаразд</span>',
+      code: () => ball(4), tip: "«Надати 0» — одразу під прапорцем, «змінити на 1» — там, де м’ячик відбивається від Біта." },
+    { t: "Кінець гри", who: "Спрайт М’ячик", goal: "Торкнувся лави — каже «Гру закінчено!» і все зупиняється.",
+      code: () => ball(5), tip: "Другий «якщо» — теж усередині «завжди», під першим. «Говорити 2 сек», бо «зупинити все» ховає хмарки." },
+    { t: "Збережи", who: "Файл", goal: "Збережи гру файлом, щоб показати вдома.",
+      path: '<span>Файл</span> → <span>Вивантажити на ваш комп’ютер</span>', tip: "Дай файлу назву, наприклад «моя-гра», і запам’ятай, куди він зберігся." },
+    { t: "Прокачай", who: "Бонус", bonus: true, goal: "М’ячик швидшає з кожним ударом: нова змінна «швидкість» замість числа 8.",
+      code: () => ball(7), tip: "Ще ідеї: звук удару (вкладка «Звуки»), своє тло чи м’ячик, змінна «рекорд»." }
+  ];
+  let el, open = -1; const doneSet = new Set(store.get("mission", []));
+  function paint(){ $$(".ms-card", el).forEach((c, i) => { const d = doneSet.has(i); c.classList.toggle("done", d); c.classList.toggle("open", i === open); $(".ms-done", c).textContent = d ? "Готово ✓" : "Готово?"; }); }
+  function closeHint(){ open = -1; $("#msPop").hidden = true; paint(); }
+  function showHint(i){
+    const st = STEPS[i]; open = i; paint(); Sound.pop();
+    $("#mpN").textContent = i + 1; $("#mpTitle").textContent = st.t; $("#mpWho").textContent = st.who; $("#mpGoal").textContent = st.goal;
+    $("#mpPath").innerHTML = st.path || ""; $("#mpPath").hidden = !st.path;
+    $("#mpCode").innerHTML = st.code ? '<div class="mp-fit">' + st.code() + "</div>" : "";
+    $("#mpTip").textContent = st.tip || "";
+    $("#msPop").hidden = false;
+    const code = $("#mpCode"), fit = $(".mp-fit", code);   // grow short scripts to fill the window, never past 1.6×
+    if (fit) fit.style.transform = "scale(" + Math.min(1.6, (code.clientWidth - 32) / fit.offsetWidth, (code.clientHeight - 32) / fit.offsetHeight) + ")";
+  }
+  return {
+    init(e){
+      el = e;
+      $("#msGrid").innerHTML = STEPS.map((s, i) => '<div class="ms-card' + (s.bonus ? " bonus" : "") + '"><h3><span class="n">' + (i + 1) + "</span>" + s.t + '</h3><span class="who">' + s.who + "</span><p>" + s.goal + '</p><div class="ms-btns"><button class="ms-hb" data-i="' + i + '">Підказка</button><button class="ms-done" data-i="' + i + '">Готово?</button></div></div>').join("");
+      $$(".ms-hb", el).forEach(b => b.addEventListener("click", () => showHint(+b.dataset.i)));
+      $("#mpX").addEventListener("click", closeHint);
+      $$(".ms-done", el).forEach(b => b.addEventListener("click", () => {
+        const i = +b.dataset.i;
+        if (doneSet.has(i)) doneSet.delete(i); else { doneSet.add(i); Sound.ding(); }
+        store.set("mission", Array.from(doneSet)); paint();
+        const main = [0, 1, 2, 3, 4].every(k => doneSet.has(k));
+        if (doneSet.has(i)) say(el, main ? "Гра готова! Зіграй, збережи й покажи вчителю свій рекорд." : ["Ракетка готова! Тепер обери спрайт М’ячик.", "Летить! А тепер навчи його відбиватися від Біта.", "Відбиває! Додай рахунок.", "Очки рахуються! Залишилась лава.", "Гру закінчено — і так і треба!", "Збережено. Тепер гра твоя назавжди!", "Ти справжній розробник ігор!"][i]);
+        if (main){ happy(el); stamp("mission"); }
+      }));
+      paint();
+    },
+    leave(){ closeHint(); }
+  };
+})();
+
+/* ================= 7 · finale: one card per lesson + favourite ================= */
+H.finale = (function(){
+  const CARDS = [
+    { n: 1, fc: "#C8F2D9", q: "Як Біт знаходить потрібний комп’ютер в інтернеті?", a: "За <b>IP-адресою</b>. DNS перекладає назву сайту в IP, а роутери передають пакет далі." },
+    { n: 2, fc: "#FFE0CC", q: "Що таке алгоритм?", a: "Точна <b>послідовність команд</b>. Процесор виконує їх по одній, мільярди за секунду." },
+    { n: 3, fc: "#FFF0B8", q: "Навіщо програмі цикл?", a: "Щоб <b>повторювати</b>, не переписуючи: <code>повтори(4) { вперед() }</code>." },
+    { n: 4, fc: "#D7E6FF", q: "Як програма вирішує, що робити?", a: "<b>Умовою</b>: «якщо… інакше…». Датчик перевіряє, програма обирає шлях." },
+    { n: 5, fc: "#E6DDFF", q: "Як вчиться штучний інтелект?", a: "На <b>прикладах</b>: сам підкручує ваги нейронів. І може помилятися!" },
+    { n: 6, fc: "#FFD9E6", q: "Що таке спрайт і що кажуть x та y?", a: "Спрайт — <b>актор</b> на сцені. x — вліво-вправо, y — вниз-вгору." },
+    { n: 7, fc: "#FFE3C4", q: "Що в нашій грі рахує очки?", a: "<b>Змінна</b> — коробка з назвою й числом." }
+  ];
+  let el, fav = -1;
+  return {
+    init(e){
+      el = e;
+      $("#finGrid").innerHTML = CARDS.map((c, i) => '<div class="fin-card" role="button" tabindex="0" data-i="' + i + '" style="--fc:' + c.fc + '"><div class="tile-in"><div class="face front"><span class="no">Урок ' + c.n + "</span><h3>" + c.q + '</h3></div><div class="face back"><span class="no">Урок ' + c.n + "</span><p>" + c.a + '</p></div></div><button class="heart" aria-label="Найцікавіший урок">♥</button></div>').join("") +
+        '<div class="fin-last"><b>7 / 7</b>уроків пройдено.<br>Ти — молодець!</div>';
+      const grid = $("#finGrid"), cards = $$(".fin-card", grid);
+      cards.forEach(c => c.addEventListener("click", ev => {
+        if (ev.target.closest(".heart")) return;
+        c.classList.toggle("flipped"); c.dataset.seen = "1"; Sound.pop();
+        if (cards.every(x => x.dataset.seen) && !grid.classList.contains("ask")){
+          grid.classList.add("ask"); happy(el);
+          $("#finMsg").textContent = "Усі сім! А який урок був для тебе найцікавішим? Торкнись ♥ на картці.";
+        }
+      }));
+      $$(".heart", grid).forEach(h => h.addEventListener("click", () => {
+        const c = h.closest(".fin-card"); cards.forEach(x => x.classList.remove("fav")); c.classList.add("fav"); fav = +c.dataset.i; Sound.win();
+        $("#finMsg").textContent = "Урок " + CARDS[fav].n + "! Розкажи вчителю: що там було найкраще? А чого хочеться в наступному семестрі?";
+        happy(el); stamp("finale");
+      }));
+    }
+  };
+})();
+
+/* ================= 9 · badge ================= */
+H.badge = (function(){
+  function render(){
+    const rot = k => ((k.charCodeAt(0) * 7 + k.length * 13) % 24) - 12;
+    $("#stamps").innerHTML = D.stampKeys.map(k => '<div class="st">' + (D.hasStamp(k) ? D.stampSVG(k, rot(k)) : '<div class="empty">' + D.stampLabel(k) + "</div>") + "</div>").join("");
+    $("#ppCount").textContent = D.stampCount() + " з " + D.stampKeys.length;
+    $("#ppHint").textContent = D.stampCount() === D.stampKeys.length ? "Усі бейджі зібрано. Ти — творець ігор!" : "Порожні кружечки: де ще є бейдж.";
+    const master = ["play", "forever", "touch", "variable", "mission"].every(k => D.hasStamp(k));   // «Творець ігор»
+    $("#rank").classList.toggle("off", !master);
+  }
+  return {
+    init(){
+      $("#ppDate").textContent = new Date().toLocaleDateString("uk-UA");
+      const name = $("#ppName"); name.value = store.get("name", "");
+      name.addEventListener("input", () => store.set("name", name.value));
+      armReset($("#resetBtn"), "Почати знову");
+    },
+    enter(){ render(); }
+  };
+})();
+
+armReset($("#resetTop"), "↺ Скинути прогрес");
+D.start();
+})();
+</script>
